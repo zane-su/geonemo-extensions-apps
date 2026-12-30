@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#153832">
+  <title>Pi Agent · 本地工作台</title>
+  <link rel="icon" href="/pi.svg">
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/scenes.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <button id="shade" aria-label="收起侧栏"></button>
+  <aside id="sidebar">
+    <div class="brand"><img src="/pi.svg" alt="">Pi Agent<button id="closeSide" class="iconButton" aria-label="关闭侧栏" data-icon="close"></button></div>
+    <button id="newChat" class="new" data-icon="plus">新建对话</button>
+    <nav id="resources">
+      <a data-to="13102/tasks" data-icon="layers">任务中心</a>
+      <a data-to="13102/tasks/samples" data-icon="grid">样本库</a>
+      <a data-to="17861/scenes" data-icon="globe">影像图集</a>
+      <a data-to="17861/maritime/" data-icon="layers">Maritime 船舶</a>
+      <a data-to="17861/examples" data-icon="grid">案例报告</a>
+    </nav>
+    <div class="recent"><span>最近对话</span><button id="filterToggle" class="iconButton" title="搜索对话" aria-label="搜索对话" data-icon="search"></button></div>
+    <input id="filter" type="search" placeholder="搜索对话标题" aria-label="搜索对话标题" hidden>
+    <div id="history"></div>
+    <svg id="terrain" viewBox="0 0 260 164" aria-hidden="true"></svg>
+    <div class="machine"><span data-icon="cpu"></span><div>Radeon 8060S<small>本地推理 · Vulkan</small></div></div>
+  </aside>
+  <main>
+    <header>
+      <button id="toggle" class="iconButton" title="切换侧栏" aria-label="切换侧栏" data-icon="sidebar"></button>
+      <div id="modes" role="group" aria-label="工作模式">
+        <button data-mode="geo" data-icon="globe">GeoNeMo</button>
+        <button data-mode="chat" data-icon="message">自由对话</button>
+        <button data-mode="draft" data-icon="code">代码草稿</button>
+      </div>
+      <button id="status" aria-label="推理后端与服务状态" aria-haspopup="dialog" data-short="Pi"><span class="dot"></span><span class="modelName">Qwen4-35B-A3B <span>· Pi LoRA</span></span><span data-icon="down"></span></button>
+    </header>
+    <div id="page">
+      <div id="intro" class="wrap">
+        <h1></h1>
+        <p></p>
+      </div>
+      <section class="wrap" id="thread" aria-label="对话消息"></section>
+      <div class="wrap" id="composer">
+        <details id="editor" hidden open>
+          <summary>单文件草稿</summary>
+          <textarea id="draft" spellcheck="false" aria-label="代码草稿" placeholder="粘贴代码，或让 Pi 在空白草稿里编写…" maxlength="16000"></textarea>
+          <div><small>仅在发送时保存 · 不执行代码</small><button id="copyDraft" data-icon="copy">复制草稿</button></div>
+        </details>
+        <div id="inputBox">
+          <textarea id="question" placeholder="输入问题…" maxlength="12000" rows="2" aria-label="输入问题"></textarea>
+          <div class="controls">
+            <button id="tools" data-icon="sliders">可用工具</button>
+            <button id="readOnly" type="button" aria-pressed="false" title="仅本轮限制为查询。禁用作业提交、取消和报告生成。">只读</button>
+            <label class="think"><span data-icon="spark"></span>
+              <select id="effort" aria-label="推理强度">
+                <option value="low">快速思考</option>
+                <option value="high">深度思考</option>
+                <option value="xhigh">更深思考</option>
+              </select><span data-icon="down"></span>
+            </label>
+            <button id="send" aria-label="发送" title="发送" disabled data-icon="up"></button>
+          </div>
+        </div>
+        <div id="hint">按 Enter 发送，Shift + Enter 换行</div>
+      </div>
+      <div class="wrap" id="examples">
+        <div class="suggest"><h2>试试这些问题</h2><button id="cycle">换一组 ↻</button></div>
+        <div id="cards"></div>
+      </div>
+    </div>
+    <div id="notice" role="status" hidden></div>
+  </main>
+  <dialog id="info"><div class="head"><h2></h2><button aria-label="关闭" class="iconButton" data-icon="close"></button></div><div class="body"></div></dialog>
+  <dialog id="dialog"><div class="head"><h2 id="dialog-title"></h2><button aria-label="关闭影像" class="iconButton" data-icon="close"></button></div><div id="dialog-content"></div></dialog>
+</body>
+</html>

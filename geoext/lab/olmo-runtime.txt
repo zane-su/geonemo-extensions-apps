@@ -1,0 +1,3 @@
+olmoearth-pretrain==0.1.3
+pathlib-abc==0.5.2
+universal-pathlib==0.3.11

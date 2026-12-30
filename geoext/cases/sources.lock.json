@@ -1,0 +1,13 @@
+{
+  "revision": "d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81",
+  "files": {
+    "media/amd-examples-v1/s1-20261014-1352-vv.tif": "e4044cd21332a522a91001ea97778715767f6f151c4e3bbb3aed53f383f4fd6d",
+    "media/amd-examples-v1/s2-20261004-r6272-c8320.tif": "77e7d9e5ea1bf5b5bf7f39b965cff869fe611c2c0a4d174db0ae18640c285bfd",
+    "media/amd-examples-v1/s2-20261014-r6272-c8320.tif": "5fb659056ff3f3239c877d016afee3fe1c66fb5ed7792533f2b831bde8c2bd48",
+    "amd-examples-v1/noaa-hourly.json": "543d3f760afec83e208fefd3a237a7821fe23308f6789a1c1f668fea4f2b2f0f",
+    "amd-examples-v1/noaa-predictions.json": "19d2233afabc6aa9d2ec3d2f89229b8793fe92578cd69deb3b0cdfb04441a9f4",
+    "amd-examples-v1/records.json": "097c8c84843b0152c0ad8571d521e07aa999d54d0f65e13f4acb919e3a35ae82",
+    "amd-examples-v1/s2-20261004-r6272-c8320-scl.tif": "b44b78e33a28650f496e32646303efc2880ca7d40022800d72c50210cafd2313",
+    "amd-examples-v1/s2-20261014-r6272-c8320-scl.tif": "43a3255e6377c341633742390e6b02af2754cf9fb47e2a14187d06bc9c025de1"
+  }
+}

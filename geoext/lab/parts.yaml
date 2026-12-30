@@ -1,0 +1,17 @@
+# Isolated, offline CLI profile. Does not replace the running server's parts list.
+schema: geonemo.parts/v1
+parts:
+  - {name: sentinel, module: geonemo.packs.sentinel.part}
+  - {name: clay, module: geonemo.packs.clay.part}
+  - {name: maritime, module: geonemo.packs.maritime.vessel_detection.part}
+  - {name: sam, module: geoext.lab.sam_part}
+  - {name: dinov3, module: geoext.lab.dinov3_part}
+  - {name: olmoearth, module: geoext.lab.olmoearth_part}
+  - {name: tessera, module: geoext.lab.tessera_part}
+  - {name: sam3, module: geoext.lab.sam3_part}
+providers:
+  agent_orchestration: none
+  gpu_job_backend: nemo-platform-jobs
+  detector_runtime: none
+  model_gateways: deploy/configs/inference-gateways.yaml
+  embedding_profiles: deploy/configs/embedding-models.yaml

@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; object-src 'none'">
+<title>港区船舶候选复核 · GeoNeMo Maritime</title>
+<style>
+:root{--ink:#162b2c;--muted:#506866;--border:#d2dcd7;--teal:#075a52;--wash:#e1f2ea;--paper:#f5f7f4;--gold:#ffc452;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+main,.bar{max-width:1344px;margin:auto;padding:0 clamp(14px,3vw,44px)}
+header{color:#e9f6ee;background:#102e2f}
+.bar,.row,.titleline,.tabs,.actions,.filters,.numbers,.legend,.nav,.heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar{justify-content:space-between;min-height:57px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:9px;font-size:17px;letter-spacing:.15px}
+.brand svg{color:#87dfba}
+.bar .mono{font-size:12px;letter-spacing:.9px;color:#bad7d1}
+.titleline,.row,.heading{justify-content:space-between}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(23px,2.7vw,34px);letter-spacing:-.6px;line-height:1.28;font-weight:680}
+h2{font-size:20px;line-height:1.4}h3{font-size:16px}
+.mono,.score,.coord{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.titleline{margin-top:28px}
+.subtitle,p,.muted,small{color:var(--muted)}
+.subtitle{font-size:14px;margin-top:7px}
+button,a{font:inherit;color:inherit;cursor:pointer}
+a{text-underline-offset:3px;color:var(--teal);font-weight:520}
+button{border:0;background:none;color:inherit}
+:focus-visible{outline:3px solid #d5770e;outline-offset:3px}
+.btn,.nav button,.tabs button{border:1px solid #c6d3ce;border-radius:8px;padding:8px 14px;background:#fff;color:var(--teal);font-size:14px;text-decoration:none;font-weight:550}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:white}
+.btn:hover,.tabs button:hover,.nav button:hover:not(:disabled){border-color:var(--teal);filter:brightness(.96)}
+button:disabled{opacity:.43;cursor:default}
+.tabs{margin:23px 0 16px;gap:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.tabs button{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--ink);padding:10px 13px;min-height:56px;border-radius:9px}
+.tabs button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.tabs span{font-size:12px;color:var(--muted);font-weight:400}.tabs button[aria-pressed=true] span{color:#d0ece2}
+.sheet{background:#fff;border-radius:13px;border:1px solid var(--border);overflow:hidden}
+.heading{padding:14px 18px;gap:12px;border-bottom:1px solid var(--border)}
+.heading strong{font-size:15px}.heading .muted{font-size:13px}
+.numbers{gap:20px}.numbers b{font-size:20px;font-weight:650;margin-left:5px;font-variant-numeric:tabular-nums}.numbers span{font-size:13px;color:var(--muted)}
+.filters{gap:0;background:var(--paper);border-radius:7px;padding:3px;border:1px solid var(--border)}
+.filters button{padding:6px 11px;color:var(--muted);font-size:13px;border-radius:5px}
+.filters button[aria-pressed=true]{color:white;background:var(--teal)}
+.mainview{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(370px,1fr)}
+.mapcol{display:flex;flex-direction:column;background:#0a2224;min-width:0;justify-content:center}
+.mapbox{position:relative;isolation:isolate}
+#port{display:block;width:100%;height:auto;cursor:crosshair;touch-action:pan-y}
+.compass,.scale{position:absolute;background:rgba(9,27,30,.82);font:12px var(--mono);color:#f0faf9;border-radius:5px;padding:6px 9px;pointer-events:none}
+.compass{right:12px;top:12px}.scale{left:12px;bottom:12px;text-align:center;white-space:nowrap;padding:5px 0}
+.scale i{display:block;height:5px;border:solid currentColor;border-width:0 1px 2px;margin-top:3px}
+.legend{color:#dcece7;font-size:12px;justify-content:space-between;gap:9px;padding:10px 14px;min-height:41px}
+.legend div{display:flex;gap:12px;align-items:center}
+.key{display:inline-block;height:10px;width:10px;border-radius:50%;border:2px solid #80f6db;margin-right:5px;vertical-align:0}
+.key.chosen{border-color:var(--gold)}
+#load{font-size:13px;color:#ecf5ef;position:absolute;left:10px;top:10px;background:#132f32;padding:5px 10px;border-radius:5px}
+.detail{padding:18px 20px;display:flex;flex-direction:column;min-width:0;gap:13px}
+.nav{gap:6px}.nav button{padding:3px 12px;font-size:18px;line-height:1.4}
+.detailgrid{display:grid;grid-template-columns:minmax(146px,1.1fr) minmax(154px,1fr);gap:17px;align-items:center}
+#patch{display:block;width:100%;height:auto;background:#142526;border-radius:8px;image-rendering:pixelated}
+.patchbox{position:relative}.patchbox button{position:absolute;bottom:7px;left:7px;background:rgba(16,32,35,.87);color:white;border:1px solid #819691;font-size:12px;border-radius:5px;padding:3px 8px}
+.id{font:14px var(--mono);font-weight:600;overflow-wrap:anywhere}
+.score{font-size:clamp(23px,2.3vw,32px);letter-spacing:-.8px;color:var(--teal);font-weight:600;line-height:1.25;margin-top:3px}
+.keyval{margin-top:10px;font-size:14px}.meta{font-size:12px;line-height:1.55;color:var(--muted)}
+.coord{font-size:13px;white-space:normal;overflow-wrap:anywhere}
+#radar{font-size:12px;color:var(--muted);margin-top:7px}
+.listlabel{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#search{border:1px solid #c8d5cf;border-radius:6px;max-width:195px;width:50%;font:14px var(--mono);padding:8px 10px;color:var(--ink)}
+.list{contain:size;overflow:auto;min-height:130px;height:0;flex:1 1 0;max-height:350px;border:1px solid var(--border);border-radius:8px;scrollbar-width:thin}
+.point{display:grid;width:100%;grid-template-columns:minmax(100px,1.1fr) minmax(90px,1fr) 80px;text-align:left;gap:5px;align-items:center;padding:9px 11px;border-bottom:1px solid #e4ebe6;font:13px var(--mono)}
+.point span:nth-child(2){color:var(--muted);font-size:12px;text-align:center}
+.point span:last-child{text-align:right}
+.point:hover{background:#f3f8f4}.point[aria-pressed=true]{color:var(--teal);background:var(--wash);box-shadow:inset 4px 0 var(--teal);font-weight:650}
+.point:focus-visible{outline-offset:-3px}
+#empty{padding:16px;font-size:14px}
+.notes{background:#f8fbf8;border-top:1px solid var(--border);padding:14px 18px;font-size:13px;color:var(--muted)}
+.notes a{white-space:nowrap}.notes .row{margin-bottom:6px}.notes b{color:var(--ink)}
+.actions{gap:12px}.actions .btn{padding:8px 14px}.notes .actions{gap:14px}.section{margin:32px 0}
+.section>p{margin:6px 0 14px;font-size:14px}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.chip{min-width:0;border-radius:10px;border:1px solid var(--border);padding:9px;background:#fff;display:block;text-align:left}
+.chip:hover{border-color:var(--teal)}.chip[aria-pressed=true]{outline:2px solid var(--teal);outline-offset:-1px}
+.chip canvas{width:100%;aspect-ratio:1;display:block;image-rendering:pixelated;border-radius:6px}
+.chip div{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:13px;gap:5px;padding:8px 1px 1px}
+.chip div span{color:var(--teal)}
+.scroll{overflow:auto;border:1px solid var(--border);border-radius:10px;background:white}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:13px 15px;border-bottom:1px solid #e2eae4}
+th{background:#edf2ee;color:var(--muted);font-size:13px;font-weight:550}
+th:first-child,td:first-child,td:last-child{text-align:left}
+tr:last-child td{border-bottom:none}td a{margin-right:11px}
+details{padding:15px 18px;margin-top:15px;border:1px solid var(--border);background:white;border-radius:9px}
+summary{cursor:pointer;font-weight:550}
+details p{font-size:14px;margin:10px 0 0}
+dl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px}
+dt{color:var(--muted);font-size:13px}
+dd{margin:0;overflow-wrap:anywhere;font:13px/1.5 var(--mono)}
+footer{border-top:1px solid var(--border);padding:17px 0 36px;color:var(--muted);font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:1040px){.mainview{grid-template-columns:minmax(0,1.2fr) minmax(365px,1fr)}.detail{padding:14px;gap:10px}.detailgrid{gap:11px}.tabs{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:835px){.mainview{grid-template-columns:1fr}.list{flex:none;height:182px}.heading{padding:13px}.detailgrid{grid-template-columns:minmax(0,1fr) minmax(147px,1fr)}#patch{max-width:292px}.chips{grid-template-columns:repeat(3,1fr)}.numbers{gap:12px}.bar .mono{display:none}.legend{font-size:11px}.section{margin:24px 0}.tabs{margin-top:15px}.titleline{margin-top:20px}.detail{padding:16px}.row{gap:8px}}
+@media(max-width:565px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.tabs button{padding:7px 10px;min-height:44px}.chips{grid-template-columns:repeat(2,1fr)}.actions .btn{padding:7px 10px}.actions{gap:8px}.point{font-size:12px;grid-template-columns:1.22fr 1fr 58px;padding-inline:7px}.point span:nth-child(2){font-size:10px}.legend{justify-content:center}.numbers b{font-size:17px}.heading{gap:9px}.detail{padding:12px}.id{font-size:13px}.meta,.coord{font-size:12px}.keyval{margin-top:6px}.nav button{padding:5px 13px}dl{grid-template-columns:1fr}dt{margin-top:6px}.filters button{min-height:36px}}
+@media(max-width:365px){.detailgrid{grid-template-columns:1fr}.tabs span{font-size:11px}.tabs button{padding:7px;gap:4px}.numbers{gap:9px}.point span:nth-child(2){display:none}.point{grid-template-columns:1fr 70px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand">
+<svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="14" cy="14" r="9"/><path d="M14 1v6m0 14v6M1 14h6m14 0h6M10 15l5-6 3 4-5 6z"/></g></svg>
+<b>GeoNeMo</b><span style="opacity:.55">/</span> Maritime</div><span class="mono">AMD · CPU FP32 · LOCAL</span></div></header>
+<main>
+<section class="titleline">
+<div><h1>港区船舶候选复核</h1><p class="subtitle">洛杉矶港与长滩港周边　·　2026 年 10 月　·　Copernicus Sentinel</p></div>
+<div class="actions"><a class="btn" href="summary.csv" download>分景统计</a><a class="btn" href="candidates.csv" download>全部候选 CSV</a><a class="btn primary" href="candidates.geojson" download>全部候选 GeoJSON ↓</a></div>
+</section>
+<nav id="tabs" class="tabs" aria-label="按采集日期切换影像"></nav>
+<section class="sheet" id="review">
+<div class="heading">
+ <div><strong id="current"></strong><div id="time" class="muted"></div></div>
+ <div class="numbers"><div><span>整景</span><b id="all"></b></div><div><span>港区</span><b id="portCount"></b></div><div><span>当前显示</span><b id="shown"></b></div></div>
+ <div class="filters" aria-label="按原始分数筛选港区候选"><button data-score="0" aria-pressed="true">全部</button><button data-score="0.5" aria-pressed="false">≥ 0.5</button><button data-score="0.9" aria-pressed="false">≥ 0.9</button></div>
+</div>
+<div class="mainview">
+ <div class="mapcol">
+   <div class="mapbox">
+     <canvas id="port" width="1760" height="1664" aria-label="港区影像，点击标记或用候选列表定位"></canvas>
+     <div class="compass">N ↑</div><div class="scale" style="width:11.36%">2 km<i></i></div>
+     <div id="load" role="status">正在读取影像</div>
+   </div>
+   <div class="legend"><div><span><i class="key"></i>候选点</span><span><i class="key chosen"></i>当前选择</span></div><span>118.29°–118.10° W　33.63°–33.78° N</span></div>
+ </div>
+ <aside class="detail" aria-label="候选复核">
+   <div class="row"><h3>源像素复核</h3><div class="nav"><span class="meta" id="pos"></span><button id="prev" aria-label="上一候选">‹</button><button id="next" aria-label="下一候选">›</button></div></div>
+   <div class="detailgrid" id="selection">
+    <div class="patchbox"><canvas id="patch" width="452" height="452" aria-label="以候选点为中心的原始影像窗口"></canvas><button id="marker" aria-pressed="true">隐藏圆圈</button></div>
+    <div aria-live="polite"><div class="id" id="cid"></div><div class="score" id="score"></div><div class="meta" id="metric"></div>
+     <div class="keyval"><div class="meta">经度、纬度 · WGS84</div><div class="coord" id="xy"></div></div>
+     <div class="keyval"><div class="meta">源影像列、行</div><div class="coord" id="pixel"></div></div>
+     <div id="radar"></div></div>
+   </div>
+   <div class="meta" id="patchnote"></div>
+   <div class="listlabel"><b>港区候选</b><input type="search" id="search" autocomplete="off" aria-label="筛选港区候选编号" placeholder="输入候选编号"></div>
+   <div class="list" id="list" aria-label="按模型原始分数降序排列"></div>
+   <div class="meta">列表按分数降序排列。点击圆圈或编号定位。复制地址栏链接可回到当前候选。</div>
+ </aside>
+</div>
+<div class="notes">
+ <div class="row"><b id="caveat"></b><div class="actions"><a id="native" target="_blank" rel="noopener">打开官方整景报告 ↗</a><a id="geo" download>本景 GeoJSON ↓</a></div></div>
+ <div>分数未经概率校准。不同传感器的分数含义不同，筛选只改变当前港区显示。候选可能包括误检和重复观测，不能据此确定实际船只数量。</div>
+</div>
+</section>
+<section class="section" id="history">
+<h2>同一块海面，逐期复核</h2>
+<p>沿用 Clay 检索时的 128 × 128 像素窗口，起始行 7296、列 9472。圆圈取自各期完整检测结果，点击影像可回到港区定位。各期不做船只身份匹配。</p>
+<div class="chips" id="chips"></div>
+</section>
+<section class="section">
+ <div class="row"><h2>分景结果</h2><div class="actions"><a href="port.csv" download>港区 CSV</a><a href="port.geojson" download>港区 GeoJSON</a></div></div>
+ <p>按采集时间排列。各景整幅范围不同，港区使用上图同一经纬度矩形。耗时为 Worker 本身用时，未计入排队与报告渲染。</p>
+ <div class="scroll"><table><thead><tr><th>采集日 · UTC</th><th>卫星</th><th>整景候选</th><th>港区候选</th><th>港区 ≥ 0.9</th><th>结果页</th><th>推理流程</th><th>完整输出</th></tr></thead><tbody id="summary"></tbody></table></div>
+ <details><summary>当前影像的模型、来源与校验信息</summary><dl id="source"></dl>
+ <p>港区图按 WGS84 网格最近邻采样，北向上。光学显示 B04、B03、B02 真彩色，雷达显示原始 VV 强度的对数拉伸。用于复核的窗口读取源像素，亮度范围沿用本景官方报告。雷达未经地形或精轨校正，海岸附近可能有定位偏差。</p>
+ <p>在官方完整报告中可按完整候选 ID 搜索，并点击行定位原图。缩略图页只包含服务顺序前 200 条中的可显示项。表格保留所有结果。</p>
+ </details>
+</section>
+<footer>Contains modified Copernicus Sentinel data 2026. 本机 GeoNeMo Maritime 复现实验 · 检测结果未经过独立真值核验。<br>源数据由 Google Cloud Public Datasets 与 Microsoft Planetary Computer 提供。<a href="SHA256SUMS" download>文件校验清单</a></footer>
+</main>
+<script id="evidence" type="application/json">__MARITIME_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), db=JSON.parse($("evidence").textContent), scenes=db.scenes;
+const [west,south,east,north]=db.box,[W,H]=db.grid;
+let scene, filtered=[], choice=null, threshold=0, background=null, marked=true, layerToken=0, detailToken=0;
+const port=$("port"),ctx=port.getContext("2d"),patch=$("patch"),pc=patch.getContext("2d");
+const txt=(id,s)=>$(id).textContent=String(s);
+const node=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!=null)n.textContent=value;return n};
+const two=n=>String(n).padStart(2,"0"), date=s=>s.acquired_at.slice(5,10).replace("-"," 月 ")+" 日";
+const radar=s=>s.sensor==="sentinel-1";
+const num=v=>v.toLocaleString("zh-CN");
+const imgCache=new Map();
+function load(path){
+ if(!imgCache.has(path)){
+  const image=new Image();image.src=path;
+  imgCache.set(path,image.decode().then(()=>image));
+  if(imgCache.size>18)imgCache.delete(imgCache.keys().next().value)
+ }
+ return imgCache.get(path)
+}
+function fail(err){$("load").hidden=false;txt("load","影像加载失败，请保留报告文件夹结构");console.error(err)}
+function screen(p){return [(p.lon-west)/(east-west)*W,(north-p.lat)/(north-south)*H]}
+function ring(c,x,y,r,strong=false,thin=2.6){
+ c.save();c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.lineWidth=thin+2.4;c.strokeStyle="rgba(0,18,22,.78)";c.stroke();
+ c.lineWidth=thin;c.strokeStyle=strong?"#ffc452":"#80f6db";c.stroke();c.restore()
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ if(!background)return;
+ ctx.drawImage(background,0,0,W,H);
+ const ratio=W/Math.max(300,port.clientWidth);
+ for(const p of filtered){
+   if(p===choice)continue;
+   const [x,y]=screen(p);ring(ctx,x,y,Math.max(9,3.7*ratio),false,Math.max(2,ratio*1.15))
+ }
+ if(choice){
+   const [x,y]=screen(choice);
+   ring(ctx,x,y,ratio*10.5,true,ratio*2);
+   ring(ctx,x,y,ratio*15.5,true,ratio*.95)
+ }
+}
+function showPatch(){
+ const p=choice,t=++detailToken;
+ delete patch.dataset.id;
+ pc.clearRect(0,0,patch.width,patch.height);
+ if(!p||p.image===null)return;
+ const sheet=Math.floor(p.image/db.perSheet),n=p.image%db.perSheet,side=db.patch;
+ load(scene.prefix+"review/details-"+String(sheet).padStart(3,"0")+".png").then(image=>{
+  if(t!==detailToken)return;
+  pc.imageSmoothingEnabled=false;
+  pc.drawImage(image,(n%db.columns)*side,Math.floor(n/db.columns)*side,side,side,0,0,452,452);
+  if(marked)ring(pc,226,226,74,true,4.3);
+  patch.dataset.id=p.id
+ }).catch(fail)
+}
+function choose(p,scroll=true){
+ choice=p;
+ const loc=filtered.indexOf(p);
+ txt("pos",p?(loc+1)+" / "+filtered.length:"0 / 0");
+ $("prev").disabled=loc<1;$("next").disabled=loc===-1||loc===filtered.length-1;
+ $("selection").hidden=!p;
+ txt("patchnote",p?(p.image!==null?"窗口 113 × 113 源像素，候选点居中。":"该候选点在可显示影像之外。"):"未找到匹配的港区候选。");
+ $("list").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.id===p?.id)));
+ if(p){
+  txt("cid",p.id);txt("score",p.score.toFixed(6));txt("metric",radar(scene)?"目标分数 · objectness":"检测分数 · detector_score");
+  txt("xy",p.lon.toFixed(6)+", "+p.lat.toFixed(6));txt("pixel",p.col==null?"不可用":p.col+", "+p.row);
+  txt("radar",p.v==null?"":"船类输出 "+p.v.toFixed(4)+" · 未校准");
+  const b=$("list").querySelector('[aria-pressed="true"]');
+  if(scroll&&b){const box=$("list");box.scrollTop=0;box.scrollTop=b.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight/2+18}
+ }
+ const hash="#"+scene.record_id+"/"+scene.run_id+(p?"/"+p.id:"");
+ if(location.hash!==hash){
+  try{history.replaceState(null,"",hash)}catch(e){if(e.name!=="SecurityError")throw e}
+ }
+ draw();showPatch()
+}
+function filter(preferred){
+ const q=$("search").value.trim().toLowerCase().replace(/^#(?=\d)/,"");
+ filtered=scene.points.filter(p=>p.score>=threshold&&p.id.toLowerCase().includes(q));
+ txt("shown",num(filtered.length));
+ const list=$("list");list.replaceChildren();
+ for(const p of filtered){
+   const b=node("button","point");b.dataset.id=p.id;b.setAttribute("aria-label",p.id+"，分数 "+p.score.toFixed(5));
+   b.append(node("span","","#"+p.id.slice(-6)),node("span","",p.col==null?"—":p.col+", "+p.row),node("span","",p.score.toFixed(5)));
+   b.addEventListener("click",()=>choose(p,false));list.append(b)
+ }
+ if(!filtered.length){const empty=node("p","",q?"请检查候选编号或分数筛选。":"此范围及筛选下未保留候选。");empty.id="empty";list.append(empty)}
+ choose(filtered.find(p=>p.id===preferred)||filtered[0]||null)
+}
+function setThreshold(value){
+ threshold=value;document.querySelectorAll("[data-score]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.score)===value)))
+}
+function update(s,focusId){
+ scene=s;const token=++layerToken;
+ $("tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.rid===s.record_id)));
+ $("chips").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.rid===s.record_id)));
+ txt("current",(radar(s)?"Sentinel-1 · SAR":"Sentinel-2 · 光学")+"　"+s.platform);
+ txt("time",s.acquired_at.slice(0,19).replace("T"," ")+" UTC");
+ txt("all",num(s.total));txt("portCount",num(s.port));
+ txt("caveat",radar(s)?"模型读取 VV 和 VH。目标分数衡量目标响应，沿岸也可能有高分。":"模型读取 9 个波段。云、阴影、尾迹和影像分辨率均会影响结果。");
+ $("native").href=s.prefix+"report/report.html";$("geo").href=s.prefix+"review/candidates.geojson";
+ $("source").replaceChildren();
+ for(const [k,v] of [["目录记录","maritime-amd / "+s.record_id],["原始产品",s.product],["源像素网格",s.source_width+" × "+s.source_height],["运行 ID",s.run_id],["检测器",s.model],["运行配置",s.profile],["权重 SHA-256",s.checkpoint],["报告清单 SHA-256",s.manifest_sha256],["GeoNeMo 提交",db.revision],["整景未绘制",s.skipped+" 条"],["Worker 峰值内存",s.peak_rss_gib+" GiB"],["结果复核",s.offline_replay?"MCP、REST、Worker 与独立 CPU 复算均一致":"已比对 MCP、REST 与 Worker 结果"]]){
+   $("source").append(node("dt","",k),node("dd","",v))
+ }
+ background=null;$("load").hidden=false;txt("load","正在读取影像");delete port.dataset.ready;
+ load(s.prefix+"review/port.png").then(image=>{
+   if(token!==layerToken)return;
+   background=image;$("load").hidden=true;draw();port.dataset.ready=s.record_id
+ }).catch(fail);
+ $("search").value="";setThreshold(0);filter(focusId||s.points.find(p=>p.query)?.id)
+}
+$("next").onclick=()=>choose(filtered[filtered.indexOf(choice)+1]);
+$("prev").onclick=()=>choose(filtered[filtered.indexOf(choice)-1]);
+$("marker").onclick=()=>{marked=!marked;$("marker").setAttribute("aria-pressed",String(marked));txt("marker",marked?"隐藏圆圈":"显示圆圈");showPatch()};
+$("search").oninput=()=>filter(choice?.id);
+document.querySelectorAll("[data-score]").forEach(b=>b.onclick=()=>{setThreshold(Number(b.dataset.score));filter(choice?.id)});
+port.addEventListener("click",e=>{
+ const rect=port.getBoundingClientRect();let best=17,target;
+ for(const p of filtered){
+   const [x,y]=screen(p);
+   const d=Math.hypot(e.clientX-rect.left-x/W*rect.width,e.clientY-rect.top-y/H*rect.height);
+   if(d<best){target=p;best=d}
+ }
+ if(target){choose(target);if(window.innerWidth<836)$("selection").scrollIntoView({block:"center"})}
+});
+window.addEventListener("resize",draw);
+for(const s of scenes){
+ const button=node("button","");button.dataset.rid=s.record_id;
+ button.append(node("b","",date(s)),node("span","",radar(s)?"SAR":"光学"));
+ button.onclick=()=>update(s);$("tabs").append(button);
+ if(!radar(s)){
+  const b=node("button","chip");b.dataset.rid=s.record_id;
+  const cv=node("canvas","");cv.width=384;cv.height=384;cv.setAttribute("aria-label",date(s)+"原查询窗口");
+  const cap=node("div","");cap.append(node("b","",date(s)),node("span","",s.clay_query+" 个候选"));
+  b.append(cv,cap);$("chips").append(b);
+  load(s.prefix+"review/chip.png").then(img=>{
+    const c=cv.getContext("2d");c.imageSmoothingEnabled=false;c.drawImage(img,0,0,384,384);
+    const [col,row,size]=db.query;
+    for(const p of s.points.filter(p=>p.query))ring(c,(p.col-col+.5)*384/size,(p.row-row+.5)*384/size,38,true,3.8);
+    cv.dataset.ready="yes"
+  }).catch(fail);
+  b.onclick=()=>{update(s);$("review").scrollIntoView({block:"start"})}
+ }
+ const row=node("tr","");
+ for(const val of [s.acquired_at.slice(0,10),s.platform,num(s.total),num(s.port),num(s.port_ge_09),s.pages,
+                    Math.floor(s.elapsed_seconds/60)+" 分 "+two(Math.floor(s.elapsed_seconds%60))+" 秒"])row.append(node("td","",val));
+ const cell=node("td","");
+ for(const [name,path] of [["原厂报告","report/report.html"],["CSV","review/candidates.csv"],["GeoJSON","review/candidates.geojson"]]){
+  const a=node("a","",name);a.href=s.prefix+path;
+  if(name==="原厂报告"){a.target="_blank";a.rel="noopener"}else a.download="";
+  cell.append(a)
+ }
+ row.append(cell);$("summary").append(row)
+}
+$("history").hidden=!$("chips").children.length;
+function openSelection(){
+ const [rid,run,id]=location.hash.slice(1).split("/");
+ const target=scenes.find(s=>s.record_id===rid&&s.run_id===run);
+ if(!target){update(scenes[0]);return}
+ update(target,id)
+}
+window.addEventListener("hashchange",openSelection);
+openSelection()
+</script>
+</body>
+</html>

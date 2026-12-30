@@ -1,0 +1,6 @@
+:root{font:15px/1.6 system-ui,"PingFang SC",sans-serif;color:#1b3731;--accent:#0a745a;--muted:#667872;--edge:#d8e2db;--tint:#e5f5ec}
+*{box-sizing:border-box}
+body,h1,h2,h3,h4,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,summary{cursor:pointer}button{background:none;border:0}
+a{color:var(--accent)}.sea-bar{display:flex;align-items:center;justify-content:space-between}

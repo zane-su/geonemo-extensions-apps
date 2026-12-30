@@ -1,0 +1,594 @@
+{
+  "upstream": "d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81",
+  "source_sha256": "e5c40fadb32e436cdead40b0a2d8b6ff8c3d8275de83f5765b2539255f9f375a",
+  "scenes": {
+    "chips": 910,
+    "verified": 910,
+    "max_pixel_error": 0,
+    "remoteclip": 910,
+    "dinov3": 910,
+    "groups": {
+      "港口": {
+        "reviewed": 5,
+        "selected": 2
+      },
+      "小岛": {
+        "reviewed": 4,
+        "selected": 2
+      }
+    }
+  },
+  "datasets": {
+    "eurosat": {
+      "version": "de5006725a1c0e28e766a3aaff43b663bbcaa60ede99edb588952766dc338c5b",
+      "size": 100,
+      "labeled": 100,
+      "rebuild_matched": true,
+      "catalog_receipts": 100
+    },
+    "levir": {
+      "version": "6b2dc60bb48e060b5906fb147400de8d285d58a2bcf5268f3e30314820e2a448",
+      "size": 12,
+      "labeled": 12,
+      "rebuild_matched": true,
+      "catalog_receipts": 12
+    },
+    "flood": {
+      "version": "af03b6aae3d1aaed77e5ef40b26d24f222bd98189868aeef54b3ccd4bb587964",
+      "size": 6,
+      "labeled": 5,
+      "rebuild_matched": true,
+      "catalog_receipts": 6
+    },
+    "floodplus": {
+      "version": "721ad54d3a137baf8bb94456289e8d96ff3b966700338a07a7a73a52e5e1567d",
+      "size": 83,
+      "labeled": 81,
+      "rebuild_matched": true,
+      "catalog_receipts": 83
+    },
+    "pastis": {
+      "version": "d5067656ebcf88752b967d82883d000c9e4e0002f368a477cb2d84c8e1f14a12",
+      "size": 160,
+      "labeled": 160,
+      "rebuild_matched": true,
+      "sites": 40,
+      "observations": {
+        "S1A": 2779,
+        "S1D": 2790,
+        "S2": 1880
+      },
+      "catalog_receipts": 160
+    },
+    "cloudsen": {
+      "version": "61dee2ea514a4fd5b215b729f1168990c175b74d067d30dac3392be2327f81d9",
+      "size": 185,
+      "labeled": 185,
+      "rebuild_matched": true,
+      "sites": 37,
+      "observations": {
+        "S2": 185
+      },
+      "catalog_receipts": 185
+    }
+  },
+  "acceptance": {
+    "packs": {
+      "tools": 15,
+      "skills": 7,
+      "jobs": [
+        {
+          "name": "earth_dinov3",
+          "model": "DINOv3 ViT-L/16 SAT-493M",
+          "frames": 3,
+          "elapsed": 10.238,
+          "metric": "rank",
+          "parents": [],
+          "shape": [
+            1024
+          ],
+          "gallery": 910
+        },
+        {
+          "name": "earth_sam",
+          "model": "SAM 2.1 Hiera Tiny",
+          "frames": 5,
+          "elapsed": 10.389,
+          "metric": "mask",
+          "parents": [],
+          "nonempty": 5
+        },
+        {
+          "name": "earth_olmoearth",
+          "model": "OlmoEarth v1.3 Base",
+          "frames": 5,
+          "elapsed": 19.862,
+          "metric": "cosine",
+          "parents": [
+            2
+          ],
+          "shape": [
+            5,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "name": "earth_tessera",
+          "model": "TESSERA v2 Nano",
+          "frames": 1,
+          "elapsed": 3.022,
+          "metric": "cosine",
+          "parents": [
+            2
+          ],
+          "shape": [
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "name": "earth_sam3",
+          "model": "SAM 3",
+          "frames": 1,
+          "elapsed": 21.616,
+          "metric": "mask",
+          "parents": [
+            1
+          ],
+          "nonempty": 1
+        }
+      ]
+    },
+    "samples": {
+      "tools": 15,
+      "skills": 7,
+      "jobs": [
+        {
+          "name": "sample_quality",
+          "model": "光学可见地表 · 影像质量筛选",
+          "frames": 3,
+          "elapsed": 0.866,
+          "metric": "benchmark",
+          "parents": [],
+          "stats": {
+            "examined": 81,
+            "eligible": 31,
+            "selected": 3,
+            "mean_cloud_pct": 0.0,
+            "max_cloud_pct": 0.0,
+            "min_clear_pct": 100.0,
+            "cloud_assessed": 3
+          }
+        },
+        {
+          "name": "sample_water",
+          "model": "NDWI > 0 · 水体提取",
+          "frames": 3,
+          "elapsed": 1.467,
+          "metric": "benchmark",
+          "parents": [
+            1
+          ],
+          "stats": {
+            "images": 3,
+            "nonempty": 2,
+            "pixels": 3839,
+            "scored": 2,
+            "empty_union": 1,
+            "no_valid_labels": 0,
+            "evaluable_pixels": 786407,
+            "micro_iou": 0.15623065175217732,
+            "tp": 3785,
+            "fp": 53,
+            "fn": 20389
+          }
+        },
+        {
+          "name": "sample_water",
+          "model": "SAR VV < −17 dB · 水体提取",
+          "frames": 3,
+          "elapsed": 1.518,
+          "metric": "benchmark",
+          "parents": [
+            1
+          ],
+          "stats": {
+            "images": 3,
+            "nonempty": 3,
+            "pixels": 1848,
+            "scored": 3,
+            "empty_union": 0,
+            "no_valid_labels": 0,
+            "evaluable_pixels": 786407,
+            "micro_iou": 0.04990921928585838,
+            "tp": 1237,
+            "fp": 611,
+            "fn": 22937
+          }
+        },
+        {
+          "name": "sample_rank",
+          "model": "DINOv3 SAT · 影像检索",
+          "frames": 20,
+          "elapsed": 0.415,
+          "metric": "benchmark",
+          "parents": [],
+          "stats": {
+            "queries": 20,
+            "gallery": 60,
+            "k": 5,
+            "scored": 20,
+            "top1_correct": 14,
+            "precision_at_k": 0.57
+          }
+        },
+        {
+          "name": "sample_screen",
+          "model": "RemoteCLIP · 小目标筛选",
+          "frames": 6,
+          "elapsed": 3.272,
+          "metric": "benchmark",
+          "parents": [],
+          "stats": {
+            "held_out_scenes": 6,
+            "ties": 0,
+            "positive_chips_selected": 2,
+            "boxes_in_selected_chips": 3,
+            "boxes_total": 7
+          }
+        },
+        {
+          "name": "sample_segment",
+          "model": "SAM 3 · 目标分割",
+          "frames": 1,
+          "elapsed": 23.171,
+          "metric": "benchmark",
+          "parents": [
+            1
+          ],
+          "stats": {
+            "images": 1,
+            "nonempty": 1,
+            "pixels": 258825,
+            "scored": 1,
+            "empty_union": 0,
+            "no_valid_labels": 0,
+            "evaluable_pixels": 262144,
+            "micro_iou": 0.0,
+            "tp": 0,
+            "fp": 258825,
+            "fn": 0,
+            "instances": 1
+          }
+        }
+      ]
+    },
+    "pixels": {
+      "tools": 15,
+      "skills": 7,
+      "jobs": [
+        {
+          "name": "earth_sam",
+          "model": "SAM 2.1 Hiera Tiny",
+          "frames": 5,
+          "elapsed": 10.54,
+          "metric": "mask",
+          "parents": [],
+          "nonempty": 5
+        },
+        {
+          "name": "earth_olmoearth",
+          "model": "OlmoEarth v1.3 Base",
+          "frames": 5,
+          "elapsed": 20.109,
+          "metric": "cosine",
+          "parents": [
+            1
+          ],
+          "shape": [
+            5,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "name": "earth_olmoearth",
+          "model": "OlmoEarth v1.3 Base",
+          "frames": 5,
+          "elapsed": 20.06,
+          "metric": "cosine",
+          "parents": [],
+          "shape": [
+            5,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "name": "earth_tessera",
+          "model": "TESSERA v2 Nano",
+          "frames": 1,
+          "elapsed": 2.92,
+          "metric": "cosine",
+          "parents": [
+            1
+          ],
+          "shape": [
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "name": "earth_tessera",
+          "model": "TESSERA v2 Nano",
+          "frames": 1,
+          "elapsed": 2.821,
+          "metric": "cosine",
+          "parents": [],
+          "shape": [
+            128,
+            128,
+            128
+          ]
+        }
+      ]
+    }
+  },
+  "pixels": {
+    "jobs": 12,
+    "cubes": 4,
+    "layers": 12,
+    "sites": 2,
+    "store_bytes": 92863006,
+    "trials": [
+      {
+        "pack": "olmoearth",
+        "mode": "per_date",
+        "reference_pixels": 527,
+        "replay_max_abs": 2.384185791015625e-07,
+        "candidates": 15936,
+        "top4_block_recall_at_10": 1.0,
+        "fp16_gallery_recall_at_10": 1.0,
+        "fp16_gallery_max_error": 6.42538070678711e-05
+      },
+      {
+        "pack": "tessera",
+        "mode": "joint",
+        "reference_pixels": 551,
+        "replay_max_abs": 2.384185791015625e-07,
+        "candidates": 16384,
+        "top4_block_recall_at_10": 1.0,
+        "fp16_gallery_recall_at_10": 1.0,
+        "fp16_gallery_max_error": 4.410743713378906e-05
+      }
+    ]
+  },
+  "lab": {
+    "sam3_island": {
+      "mask_pixels": [
+        536,
+        540,
+        533,
+        540,
+        551
+      ],
+      "mean_rule_iou": 0.9554442683776389,
+      "text_instances": [
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "olmo_mean_rule_iou": {
+      "nano40": {
+        "256": 0.46107902660143635,
+        "512": 0.6978217028902893,
+        "1024": 0.479294044384058
+      },
+      "base10": {
+        "256": 0.4892023753147456,
+        "512": 0.826796538342924,
+        "1024": 0.479294044384058
+      },
+      "base40": {
+        "256": 0.48848074109441186,
+        "512": 0.742425312360251,
+        "1024": 0.479294044384058
+      }
+    },
+    "annual": {
+      "olmoearth": {
+        "dimensions": 128,
+        "common_pixels": 25,
+        "cosine": 0.9906555240858128
+      },
+      "tessera": {
+        "dimensions": 128,
+        "common_pixels": 25,
+        "cosine": 0.9793926982213872
+      }
+    }
+  },
+  "cases": {
+    "change_fixture": {
+      "reconstructed_tiffs": true,
+      "tiff_sha256_match": true,
+      "png_hashes_match": true,
+      "changed": 211,
+      "observable": 256,
+      "area_m2": 211.0
+    },
+    "change_real": {
+      "threshold": 0.25,
+      "observable": 13506,
+      "changed": 205,
+      "pct_of_observable": 1.5178,
+      "area_m2": 22789.08
+    },
+    "vision_available": true,
+    "match_catalog_iou": 0.64,
+    "match_mask_iou": 0.8,
+    "match_real": {
+      "gap": "4时52分52秒",
+      "bbox_iou": 1.0,
+      "valid_iou": 0.924207,
+      "overlap": 13657,
+      "union": 14777,
+      "valid_common_km2": 1.518197
+    },
+    "water_fixture_z": 7.0,
+    "water_9410660": {
+      "value_m": 1.986,
+      "mean_m": 1.66173,
+      "samples": 30,
+      "sample_sd_m": 0.36,
+      "z": 0.9007
+    }
+  },
+  "maritime": [
+    {
+      "record_id": "s1-20261020",
+      "sensor": "sentinel-1",
+      "score_type": "objectness",
+      "total": 2301,
+      "port": 101,
+      "clay_query": null,
+      "table_verified": true,
+      "all_source_pixels_verified": true,
+      "elapsed_seconds": 1467.558,
+      "peak_rss_gib": 14.54
+    },
+    {
+      "record_id": "s2-20261024",
+      "sensor": "sentinel-2",
+      "score_type": "detector_score",
+      "total": 304,
+      "port": 93,
+      "clay_query": 3,
+      "table_verified": true,
+      "all_source_pixels_verified": true,
+      "elapsed_seconds": 386.888,
+      "peak_rss_gib": 7.53
+    }
+  ],
+  "pi": {
+    "lora": {
+      "parents_match": true,
+      "read_only_no_new_jobs": true,
+      "all_calls_succeeded": true,
+      "followup_named_inputs": true,
+      "sample_count": 2,
+      "turns": [
+        {
+          "tools": [
+            {
+              "name": "sample_catalog",
+              "ok": true
+            },
+            {
+              "name": "sample_quality",
+              "ok": true
+            },
+            {
+              "name": "sample_water",
+              "ok": true
+            }
+          ],
+          "read_only": false,
+          "ms": 30491,
+          "rounds": 4
+        },
+        {
+          "tools": [
+            {
+              "name": "earth_result",
+              "ok": true
+            }
+          ],
+          "read_only": true,
+          "ms": 20011,
+          "rounds": 2
+        }
+      ]
+    },
+    "fastflow": {
+      "parents_match": true,
+      "read_only_no_new_jobs": true,
+      "all_calls_succeeded": true,
+      "followup_named_inputs": true,
+      "sample_count": 2,
+      "turns": [
+        {
+          "tools": [
+            {
+              "name": "sample_catalog",
+              "ok": true
+            },
+            {
+              "name": "sample_quality",
+              "ok": true
+            },
+            {
+              "name": "sample_water",
+              "ok": true
+            }
+          ],
+          "read_only": false,
+          "ms": 21818,
+          "rounds": 4
+        },
+        {
+          "tools": [
+            {
+              "name": "earth_result",
+              "ok": true
+            }
+          ],
+          "read_only": true,
+          "ms": 12317,
+          "rounds": 2
+        }
+      ]
+    }
+  },
+  "browser": {
+    "pi": true,
+    "gallery": true,
+    "samples": true,
+    "sam": true,
+    "sam3": true,
+    "dinov3": true,
+    "olmoearth": true,
+    "tessera": true,
+    "benchmark": true,
+    "change": true,
+    "match": true,
+    "water": true,
+    "maritime": true,
+    "port_s1-20261020": true,
+    "port_s2-20261024": true,
+    "examples": true
+  },
+  "historical_replay": {
+    "threshold": 0.9,
+    "chips_per_day": 36,
+    "held_out": 168,
+    "retained": {
+      "clay_single": 111,
+      "clay_centroids": 124,
+      "remoteclip_single": 75,
+      "remoteclip_centroids": 138,
+      "dinov3_single": 81,
+      "dinov3_centroids": 83,
+      "rrf": 128
+    }
+  }
+}

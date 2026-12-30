@@ -1,0 +1,18 @@
+GeoNeMo Extensions & Apps
+Copyright (c) 2026 GeoNeMo Extensions contributors
+
+An independent community project. No affiliation with or endorsement by NVIDIA,
+AMD, model creators or dataset providers is implied. The MIT license covers
+original project contributions only.
+
+The integration targets NVIDIA GeoNeMo revision
+d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81. Its SDK, Skill scripts, Maritime
+renderer and reference Console are consumed from the separate platform
+installation. The local build modifies a temporary copy of the Console for
+extension routes, navigation, labels and task views. Keep upstream notices and
+the attribution files with derived builds. Reference copies of the upstream
+license and notice appear in LICENSES/.
+
+Third-party source, model weights, benchmark data, example media, service
+credentials, chat history and built applications are not distributed as part
+of this source snapshot. Consult THIRD_PARTY.md for sources and scope.

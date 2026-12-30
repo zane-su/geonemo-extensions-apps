@@ -1,0 +1,117 @@
+{
+  "cloudsen": {
+    "folder": "datasets/cloudsen",
+    "files": 187,
+    "bytes": 505981027,
+    "manifest_sha256": "345686a2c901095845e6e0b19c35fb4480c1e1854dc03487fcf895ed7ea03852"
+  },
+  "eurosat": {
+    "folder": "datasets/eurosat100",
+    "files": 4,
+    "bytes": 7719271,
+    "manifest_sha256": "4aa7de352ab8f6fac7c28082d54179f5c429ed3c8c6cc5d4527ad13088c13d7e"
+  },
+  "flood": {
+    "folder": "datasets/flood",
+    "files": 19,
+    "bytes": 23635830,
+    "manifest_sha256": "9cd06957e428fa675c060071548349bdbcefbb7c2ca4ab93998fb1615c14929b"
+  },
+  "floodplus": {
+    "folder": "datasets/floodplus",
+    "files": 250,
+    "bytes": 328569502,
+    "manifest_sha256": "764772e9ceca1ba23b92debf0df541700f38d0220890f0cdce51487cdaf9e7f5"
+  },
+  "levir": {
+    "folder": "datasets/levir",
+    "files": 24,
+    "bytes": 2452662,
+    "manifest_sha256": "9698bddcfc37d1a82a7ba9b46eb25ebac8de2c238a7dbca3ff88c8de6537cddc"
+  },
+  "pastis": {
+    "folder": "datasets/pastis",
+    "files": 201,
+    "bytes": 1187936449,
+    "manifest_sha256": "a7a1ffb79c7fdbea0450f4b2a26ffad58f6877232920ee3188377b8aec17daca"
+  },
+  "dinov3": {
+    "folder": "weights/dinov3",
+    "files": 3,
+    "bytes": 1212356200,
+    "manifest_sha256": "8429d7b135f4a188ce2b9b00edf4f326cfabe186abbd2dc2bce8618301e8ca10"
+  },
+  "ocm": {
+    "folder": "weights/ocm",
+    "files": 2,
+    "bytes": 57805992,
+    "manifest_sha256": "775a2ffae0ec563cbe30e86c56b3e02a18cbc157f31d1658dd737f8b54bce9f7"
+  },
+  "olmo-nano": {
+    "folder": "weights/olmo-nano",
+    "files": 4,
+    "bytes": 17067033,
+    "manifest_sha256": "5c3785690dc2a3520dac427ba4f025e4aeaa72d31709a1cf98bc5905c6a7a3a8"
+  },
+  "olmo-v13-base": {
+    "folder": "weights/olmo-v13-base",
+    "files": 4,
+    "bytes": 785084555,
+    "manifest_sha256": "ddd67f1398c526f2d92c74bf7e1f4b0d6ec2b83a7c854b100fb511f7350ddcc8"
+  },
+  "sam": {
+    "folder": "weights/sam",
+    "files": 5,
+    "bytes": 155934502,
+    "manifest_sha256": "b5efad5c522c26ee9ece5a760663628656901677ddf4d05bda98a52750d2b1f7"
+  },
+  "sam3": {
+    "folder": "weights/sam3",
+    "files": 9,
+    "bytes": 3445003826,
+    "authorized_files": {
+      "model.safetensors": [
+        3439938512,
+        "6d06f0a5f84e435071fe6603e61d0b4cc7b40e0d39d487cfd4d67d8cc11cc14a"
+      ],
+      "LICENSE": [
+        7352,
+        "bec48f70bd37bf8280a9d1ebf01642d26086f6122ba735baa08fe03c5a6e7448"
+      ],
+      "config.json": [
+        25843,
+        "4616385e4b21f2e5e22c875b65679185cbccfa95de42542b9166f7dc3d57160f"
+      ],
+      "processor_config.json": [
+        1712,
+        "6420cf2671fa9309ea95bc0144a8b9861666d1c5f43c8db09e410dacda974fce"
+      ],
+      "merges.txt": [
+        524619,
+        "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+      ],
+      "tokenizer.json": [
+        3642073,
+        "6d9109cc838977f3ca94a379eec36aecc7c807e1785cd729660ca2fc0171fb35"
+      ],
+      "tokenizer_config.json": [
+        799,
+        "39670ad98457fe8f14ca59f6bb74591e9fc850974380a63993e5b8ffc865baa2"
+      ],
+      "special_tokens_map.json": [
+        588,
+        "2cdb3b8331a60c92fc1e55a13e9fd61fd2293c5a51275fdcccd62b780052530e"
+      ],
+      "vocab.json": [
+        862328,
+        "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363"
+      ]
+    }
+  },
+  "tessera-nano": {
+    "folder": "weights/tessera-nano",
+    "files": 4,
+    "bytes": 4324304,
+    "manifest_sha256": "232226e5f31b44a55189df4c50b439e51564a711c570877f79389635fddea7c5"
+  }
+}
