@@ -3,3 +3,4 @@
 *.py text eol=lf
 *.lock -text
 LICENSES/* -text
+docs/screenshots/*.png binary

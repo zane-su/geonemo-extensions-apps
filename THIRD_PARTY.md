@@ -4,6 +4,8 @@
 
 项目的 [MIT 许可](LICENSE)适用于原创代码和文档。下表列出安装时使用的外部软件、权重和数据。请按对应版本的许可使用和分发这些组件。
 
+[README 截图](docs/screenshots)来自本机的任务中心和 Pi Web。图中是长滩港附近的 Sentinel-2 影像、模型输出和对已有任务的只读查询。Contains modified Copernicus Sentinel data (2026).
+
 ## 平台和运行环境
 
 | 组件 | 来源与使用方式 |

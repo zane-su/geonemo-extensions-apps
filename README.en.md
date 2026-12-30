@@ -1,21 +1,16 @@
 # GeoNeMo Extensions & Apps
 
-[中文](README.md) · [Installation](docs/setup.md) · [Architecture](docs/architecture.md) · [Examples](examples/README.md) · [Test results](docs/validation.md)
+[中文](README.md) · [Quick start](#quick-start) · [Pi Agent](#using-pi-agent) · [Model results](#results-from-four-more-models) · [Installation](docs/setup.md) · [Architecture](docs/architecture.md) · [Examples](examples/README.md) · [Test results](docs/validation.md)
 
 Add five Earth observation models, a sample library and a visual task center to [GeoNeMo AMD CPU](https://github.com/swooshzq1012/geonemo-amd-cpu). Submit jobs through the REST API or ask Pi Agent to choose and call tools over MCP.
 
 ## One island, five dates
 
-We used SAM 2.1 to outline the same island near the Port of Long Beach in five Sentinel-2 scenes. Passing the segmentation job ID to OlmoEarth and TESSERA lets both models search for similar areas using the same masks. OlmoEarth produces a similarity map for each date. TESSERA combines all five observations into one map.
+We used SAM 2.1 to outline an island near the Port of Long Beach in five Sentinel-2 observations of patch `r6528_c9344`. The largest mask, on October 19, 2026, covered 533 pixels. At 10 m × 10 m per pixel, that corresponds to **5.33 hectares**.
 
-```mermaid
-flowchart LR
-    A["Sentinel-2<br/>5 dates"] --> B["SAM 2.1<br/>5 masks"]
-    B --> C["OlmoEarth<br/>5 per-date maps"]
-    B --> D["TESSERA<br/>1 joint map"]
-```
+![Task center showing the October 19 image and SAM 2.1 island mask side by side, with all five dates below](docs/screenshots/task-center-sam-en.png)
 
-Open either result in the task center to inspect the source images, model parameters and original segmentation job. [View the experiment](docs/validation.md#1-五景检索和模型组合).
+*The task center shows the original image beside the mask in green with a yellow outline. Use the date strip to switch observations or open the related OlmoEarth and TESSERA jobs that used these masks.*
 
 ## Quick start
 
@@ -43,10 +38,15 @@ curl -fsS http://127.0.0.1:18103/v1/earth-packs/sam/runs \
 
 Find the returned `id` in the [task center](http://127.0.0.1:13102/tasks). Once the job finishes, switch between dates to compare each mask with its source image.
 
-The largest mask in our run covered 533 pixels on **October 19, 2026**. At 10 m × 10 m per pixel, that corresponds to about **5.33 hectares**.
-
 <details>
 <summary>Reuse the masks with OlmoEarth and TESSERA</summary>
+
+```mermaid
+flowchart LR
+    A["Sentinel-2<br/>5 dates"] --> B["SAM 2.1<br/>5 masks"]
+    B --> C["OlmoEarth<br/>5 per-date maps"]
+    B --> D["TESSERA<br/>1 joint map"]
+```
 
 [Download the full Sentinel-2 products](docs/setup.md#完整-sentinel-2-产品与-maritime) for all five dates. Install the encoders and fetch the weights from the extension directory.
 
@@ -70,9 +70,31 @@ done
 
 ## Using Pi Agent
 
-[Connect a local model](docs/agent.md), select GeoNeMo mode in Pi Web and try the same task in natural language.
+[Connect a local model](docs/agent.md) and select GeoNeMo mode in Pi Web. To start a new job, try this prompt.
 
 > Use SAM 2.1 to outline the island in patch r6528_c9344. Show the five outlines in date order, estimate the area on each date and identify the largest mask.
+
+For a finished job, enable read-only mode. Here Pi used `task_list` to find the segmentation job and `earth_result` to read the five measurements. The result card links back to the task center.
+
+![Pi Web answering a read-only question about the largest SAM 2.1 mask and linking to the October 19 result](docs/screenshots/pi-agent-en.png)
+
+## Results from four more models
+
+OlmoEarth compares each date with the features inside the October 4 mask. TESSERA combines all five dates and uses the union of the masks as its reference region. Yellow indicates higher cosine similarity. Each heatmap has its own color scale.
+
+| OlmoEarth 1.3 Base · Per date | TESSERA v2 Nano · All five dates |
+|:---:|:---:|
+| [![OlmoEarth image and cosine similarity map for October 19, with 533 reference cells](docs/screenshots/olmoearth-en.png)](docs/screenshots/olmoearth-en.png) | [![First observation and joint TESSERA similarity map, with 551 reference cells](docs/screenshots/tessera-en.png)](docs/screenshots/tessera-en.png) |
+| October 19, one of five similarity maps | One joint map with the first image for reference |
+
+We also used the October 4 patch to search the other dates at the same location and tested a text prompt on all five images.
+
+| DINOv3 · Same-site retrieval | SAM 3 · Text prompt `island` |
+|:---:|:---:|
+| [![DINOv3 query from October 4 and its top match from October 14](docs/screenshots/dinov3-en.png)](docs/screenshots/dinov3-en.png) | [![SAM 3 produced a 531-pixel island mask on October 4](docs/screenshots/sam3-en.png)](docs/screenshots/sam3-en.png) |
+| October 14 ranked first with cosine similarity 0.8963 | Only October 4 yielded a nonempty mask |
+
+[View the five-scene experiment](docs/validation.md#1-五景检索和模型组合)
 
 ## Models and data
 

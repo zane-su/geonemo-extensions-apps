@@ -13,6 +13,9 @@ extension routes, navigation, labels and task views. Keep upstream notices and
 the attribution files with derived builds. Reference copies of the upstream
 license and notice appear in LICENSES/.
 
-Third-party source, model weights, benchmark data, example media, service
-credentials, chat history and built applications are not distributed as part
-of this source snapshot. Consult THIRD_PARTY.md for sources and scope.
+The README includes screenshots of the task center and a Pi Web demo.
+Contains modified Copernicus Sentinel data (2026).
+
+Third-party source, model weights, benchmark files, service credentials,
+session files and built applications are excluded from this source snapshot.
+Consult THIRD_PARTY.md for sources and scope.

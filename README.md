@@ -1,21 +1,16 @@
 # GeoNeMo Extensions & Apps
 
-[English](README.en.md) · [安装指南](docs/setup.md) · [架构](docs/architecture.md) · [示例](examples/README.md) · [测试结果](docs/validation.md)
+[English](README.en.md) · [快速开始](#快速开始) · [Pi Agent](#用-pi-agent-分析影像) · [Pack 结果](#其他四个-pack-的结果) · [安装指南](docs/setup.md) · [架构](docs/architecture.md) · [示例](examples/README.md) · [测试结果](docs/validation.md)
 
 本项目为 [GeoNeMo AMD CPU](https://github.com/swooshzq1012/geonemo-amd-cpu) 增加五个遥感模型包（Pack）、样本库和可视化任务中心。你可以直接调用 REST API，也可以用自然语言描述任务，让 Pi Agent 通过 MCP 选择和调用模型。
 
 ## 同一座小岛的五次观测
 
-我们用 SAM 2.1 在五期 Sentinel-2 影像中勾出长滩港附近一座小岛的轮廓。把分割任务的 ID 传给 OlmoEarth 和 TESSERA，两个模型就可以用同一组掩膜查找特征相似的区域。
+2026 年 10 月，Sentinel-2 五次拍到长滩港附近的这座小岛。我们用 SAM 2.1 在同一位置（`r6528_c9344`）逐期勾出小岛的轮廓。10 月 19 日的掩膜最大，覆盖 533 个像元，按 10 米分辨率估算约为 **5.33 公顷**。
 
-```mermaid
-flowchart LR
-    A["Sentinel-2<br/>5 期影像"] --> B["SAM 2.1<br/>5 张掩膜"]
-    B --> C["OlmoEarth<br/>逐期相似度图 × 5"]
-    B --> D["TESSERA<br/>联合相似度图 × 1"]
-```
+![任务中心选中了 SAM 2.1 分割任务，右侧并排显示 10 月 19 日的原图和小岛掩膜，下方是五期结果](docs/screenshots/task-center-sam-zh.png)
 
-在任务中心打开任一特征提取任务，可以查看原图和相似度图，也可以沿任务链接回到 SAM 的分割结果。[查看实验记录](docs/validation.md#1-五景检索和模型组合)
+*任务中心把原图和分割结果并排显示。绿色是掩膜，黄线是边界。底部可切换日期，「关联任务」可打开沿用这组掩膜的 OlmoEarth 和 TESSERA 结果。*
 
 ## 快速开始
 
@@ -43,10 +38,15 @@ curl -fsS http://127.0.0.1:18103/v1/earth-packs/sam/runs \
 
 根据响应中的 `id` 在[任务中心](http://127.0.0.1:13102/tasks)找到这次分割。任务完成后，切换日期即可对照原图和掩膜。
 
-**2026 年 10 月 19 日**的掩膜最大，共 533 个像元。按 10 米分辨率估算，面积约为 **5.33 公顷**。
-
 <details>
 <summary>继续运行 OlmoEarth 和 TESSERA</summary>
+
+```mermaid
+flowchart LR
+    A["Sentinel-2<br/>5 期影像"] --> B["SAM 2.1<br/>5 张掩膜"]
+    B --> C["OlmoEarth<br/>逐期相似度图 × 5"]
+    B --> D["TESSERA<br/>联合相似度图 × 1"]
+```
 
 按[多光谱数据准备步骤](docs/setup.md#完整-sentinel-2-产品与-maritime)补齐五景 Sentinel-2 产品。在扩展目录安装编码器并下载权重。
 
@@ -70,9 +70,31 @@ done
 
 ## 用 Pi Agent 分析影像
 
-[连接本地语言模型](docs/agent.md)后，在 Pi Web 选择 GeoNeMo 模式，就可以用自然语言提交同样的任务。
+[连接本地语言模型](docs/agent.md)后，在 Pi Web 选择 GeoNeMo 模式。要发起新任务，可以这样问。
 
 > 用 SAM 2.1 分割切片 r6528_c9344 里的小岛。把五期轮廓按日期排好，列出每期的估算面积，标出掩膜面积最大的一期。
+
+如果任务已经完成，打开「只读」就能直接查结果。下图中，Pi 用 `task_list` 找到分割任务，再用 `earth_result` 读取五期面积。点「打开任务」可以回到上面的原图和掩膜。
+
+![Pi Web 只读查询五期 SAM 2.1 掩膜，返回 10 月 19 日的 5.33 公顷和任务卡片](docs/screenshots/pi-agent-zh.png)
+
+## 其他四个 Pack 的结果
+
+两个模型都沿用了 SAM 的掩膜。OlmoEarth 以 10 月 4 日的掩膜区域为参照，逐期计算余弦相似度。TESSERA 先融合五期影像，再用五张掩膜的并集作为参考区域。颜色越偏黄，特征越相似。两图的色标范围不同。
+
+| OlmoEarth 1.3 Base · 逐期编码 | TESSERA v2 Nano · 五期融合 |
+|:---:|:---:|
+| [![OlmoEarth 的 10 月 19 日原图和余弦相似度图，参考区域为 533 个网格](docs/screenshots/olmoearth-zh.png)](docs/screenshots/olmoearth-zh.png) | [![TESSERA 的首期参考图和五期联合相似度图，参考区域为 551 个网格](docs/screenshots/tessera-zh.png)](docs/screenshots/tessera-zh.png) |
+| 每期一张相似度图，上图为 10 月 19 日 | 一张联合相似度图，左侧为首期影像 |
+
+在同一地点，我们用 DINOv3 查找与 10 月 4 日最相似的另一期影像，再用英文提示词 `island` 测试 SAM 3 能否在五期影像中分割出小岛。
+
+| DINOv3 · 同址跨期检索 | SAM 3 · 文本提示 `island` |
+|:---:|:---:|
+| [![DINOv3 查询图与首位匹配图，分别来自 10 月 4 日和 10 月 14 日](docs/screenshots/dinov3-zh.png)](docs/screenshots/dinov3-zh.png) | [![SAM 3 用 island 分割出的 10 月 4 日小岛，掩膜为 531 个像元](docs/screenshots/sam3-zh.png)](docs/screenshots/sam3-zh.png) |
+| 10 月 14 日排第一，余弦相似度 0.8963 | 五期中仅 10 月 4 日得到非空掩膜 |
+
+[查看五景实验记录](docs/validation.md#1-五景检索和模型组合)
 
 ## 模型与数据
 

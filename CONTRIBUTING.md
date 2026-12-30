@@ -24,4 +24,6 @@ bash scripts/check.sh source
 
 在 Git 工作区中，`source` 检查暂存内容。在新解压的源码目录中，它检查整棵文件树。验证记录包含运行代码、依赖锁、Skill 和测试的摘要。改动这些文件后，请重跑相关联测，再用 [snapshot.py](scripts/snapshot.py) 生成结果并复核。
 
+更新 README 截图时，先检查画面中有无个人信息、任务编号、路径或凭据。将审核过的 PNG 放入 `docs/screenshots/`，在仓库根目录运行 `LC_ALL=C sha256sum docs/screenshots/*.png > docs/screenshots.sha256`，再检查暂存内容。
+
 提交说明里请写明修改目的、涉及的接口、已验证的场景和未运行的测试。原创贡献采用 [MIT](LICENSE)。引用或改编第三方代码时，请保留来源和相应声明。
