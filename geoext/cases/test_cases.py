@@ -1,4 +1,4 @@
-"""Offline acceptance tests after ./geoctl.py cases --require-vision."""
+"""Replay the archive produced by python3 -B appctl.py examples --example all."""
 
 from __future__ import annotations
 
@@ -153,6 +153,9 @@ def test_archive_rejects_tampered_entry(root, tmp_path):
 
 
 def test_offline_replay():
-    result = verify.verify(required=True)
+    result = verify.verify()
     assert result["verified"] and not result["live_model_called"]
     assert result["checked_files"] >= len(read(LOCK)["files"])
+    if not result["archived_vision_validated"]:
+        with pytest.raises(ValueError, match="缺少视觉复核"):
+            verify.verify(required=True)

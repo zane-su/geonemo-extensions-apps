@@ -16,6 +16,19 @@ license and notice appear in LICENSES/.
 The README includes screenshots of the task center and a Pi Web demo.
 Contains modified Copernicus Sentinel data (2026).
 
+Model acknowledgments
+
+The examples and validation results use SAM 3 and DINOv3 by Meta, and
+OlmoEarth by the Allen Institute for AI (Ai2). See LICENSES/SAM-3.txt,
+LICENSES/DINOv3.txt and LICENSES/OlmoEarth.txt for the respective terms.
+
+The OlmoEarth maps in docs/screenshots/olmoearth-{en,zh}.png use Ai2
+OlmoEarth features. Section 2 of the OlmoEarth Artifact License applies
+to these maps and other covered derivatives. Downstream distributors must
+retain the Ai2 credit and require the same use restrictions, including
+the restrictions on defense, surveillance, policing and extraction, unless
+Ai2 gives written approval otherwise. See Section 3 of the license.
+
 Third-party source, model weights, benchmark files, service credentials,
 session files and built applications are excluded from this source snapshot.
 Consult THIRD_PARTY.md for sources and scope.

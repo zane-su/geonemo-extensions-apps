@@ -14,12 +14,14 @@
 
 ## 快速开始
 
-扩展服务直接使用基础平台的 Python 环境和影像文件。请先在同一台 Linux 主机上[安装基础平台](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/main/docs/setup.md)，完成五景影像处理，确认 `python3 -B geoctl.py verify --full` 通过。
+扩展仓 `v0.1.0` 与 [GeoNeMo AMD CPU v0.1.0](https://github.com/swooshzq1012/geonemo-amd-cpu/tree/v0.1.0) 配套使用。两者固定在 [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81)。
+
+扩展服务直接使用基础平台的 Python 环境和影像文件。请先在同一台 Linux 主机上[安装基础平台](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md)，完成五景影像处理，确认 `python3 -B geoctl.py verify --full` 通过。
 
 在 `geonemo-amd-cpu` 的上级目录安装 SAM 2.1、MCP 客户端和任务中心。此时无需语言模型。
 
 ```bash
-git clone https://github.com/swooshzq1012/geonemo-extensions-apps.git
+git clone --branch v0.1.0 https://github.com/swooshzq1012/geonemo-extensions-apps.git
 cd geonemo-extensions-apps
 python3 -B appctl.py connect ../geonemo-amd-cpu
 bash scripts/bootstrap.sh agent sam console
@@ -94,6 +96,8 @@ done
 | [![DINOv3 查询图与首位匹配图，分别来自 10 月 4 日和 10 月 14 日](docs/screenshots/dinov3-zh.png)](docs/screenshots/dinov3-zh.png) | [![SAM 3 用 island 分割出的 10 月 4 日小岛，掩膜为 531 个像元](docs/screenshots/sam3-zh.png)](docs/screenshots/sam3-zh.png) |
 | 10 月 14 日排第一，余弦相似度 0.8963 | 五期中仅 10 月 4 日得到非空掩膜 |
 
+图中使用了 Ai2 的 OlmoEarth、剑桥大学团队的 TESSERA，以及 Meta 的 DINOv3 和 SAM 3。复用 OlmoEarth 热图时请遵守 [OlmoEarth Artifact License](LICENSES/OlmoEarth.txt) 第 2 条的用途限制。详见[模型与数据许可](THIRD_PARTY.md)。
+
 [查看五景实验记录](docs/validation.md#1-五景检索和模型组合)
 
 ## 模型与数据
@@ -111,6 +115,8 @@ done
 [七组示例](examples/README.md) · [像元特征存储与检索](docs/experiments.md) · [数据质量筛选](docs/data.md#怎样选出可比较的影像)
 
 ## 许可
+
+Contains modified Copernicus Sentinel data (2026).
 
 原创代码采用 [MIT](LICENSE)。模型权重和样本按各自的许可单独获取。详见[第三方来源](THIRD_PARTY.md)和[版权声明](NOTICE)。
 

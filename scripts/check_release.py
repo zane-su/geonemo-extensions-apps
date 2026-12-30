@@ -143,7 +143,14 @@ def main():
         expected and entries.get("docs/screenshots.sha256") == expected,
         "Screenshot set changed. Review the images and docs/screenshots.sha256.",
     )
-    summary = json.loads(entries["validation/ryzen-ai-max-395.json"])
+    # Keep the complete integration run tied to the revision that produced it.
+    report = entries["validation/ryzen-ai-max-395.json"]
+    summary = json.loads(report)
+    release = json.loads(entries["validation/release.json"])
+    require(
+        release["integration_report_sha256"] == hashlib.sha256(report).hexdigest(),
+        "Integration report changed. Review the baseline for this release.",
+    )
     tree = ast.parse(entries["geoext/settings.py"])
     rev = next(
         ast.literal_eval(row.value)
@@ -154,8 +161,8 @@ def main():
     )
     require(summary["upstream"] == rev, "Upstream source changed")
     require(
-        summary["source_sha256"] == identity(entries.items()),
-        "Validation refers to different code. Rerun the integration checks.",
+        release["source_sha256"] == identity(entries.items()),
+        "Release checks refer to different code. Rerun the affected tests.",
     )
     require(
         sum(v["size"] for v in summary["datasets"].values()) == 546

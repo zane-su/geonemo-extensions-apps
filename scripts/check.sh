@@ -28,7 +28,7 @@ case "$mode" in
     "$cpu" -B -m unittest geoext.samples.test_ingest
     ;;
   cases)
-    "$py" -B -m geoext.cases.verify
+    "$py" -B -m geoext.cases.verify "$@"
     "$py" -B -m pytest -q -p no:cacheprovider geoext/cases/test_cases.py
     ;;
   models)

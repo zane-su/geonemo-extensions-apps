@@ -1,0 +1,32 @@
+{
+  "version": "v0.1.0",
+  "platform": "geonemo-amd-cpu@v0.1.0",
+  "upstream": "d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81",
+  "source_sha256": "eafac546d2bb2ef2edd3bd52917e8ab84bd200b2cef789bfc50aa7087e825e04",
+  "integration_report_commit": "632e03d79935a47bbcf40f4d0b0c1e7163691e66",
+  "integration_report_sha256": "89dbe1fff9e413adcb1ff2033cc8365069da0e2502ee54c9de493c045a8fdd24",
+  "changed_runtime_and_tests": [
+    "geoext/cases/test_cases.py",
+    "piweb/server.py",
+    "piweb/test_server.py",
+    "scripts/check.sh"
+  ],
+  "regression_checks": {
+    "cases_vision_offline": {
+      "passed": 16,
+      "checked_files": 48,
+      "cpu_replay": "identical",
+      "archived_vision_validated": false,
+      "live_model_called": false
+    },
+    "cases_require_vision": {
+      "passed": 16,
+      "checked_files": 48,
+      "cpu_replay": "identical",
+      "archived_vision_validated": true,
+      "live_model_called": false
+    },
+    "require_vision_without_evidence": "rejected",
+    "piweb_tests_passed": 5
+  }
+}

@@ -2,6 +2,19 @@
 
 [项目首页](../README.md) · [架构与接口](architecture.md) · [数据接入](data.md) · [Pi 配置](agent.md)
 
+## 配套版本
+
+| 基础平台 | 扩展与任务中心 | NVIDIA GeoNeMo |
+|---|---|---|
+| [`geonemo-amd-cpu v0.1.0`](https://github.com/swooshzq1012/geonemo-amd-cpu/tree/v0.1.0) | [`geonemo-extensions-apps v0.1.0`](https://github.com/swooshzq1012/geonemo-extensions-apps/tree/v0.1.0) | [`d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81) |
+
+在同一个空目录下取得两个项目，再按下文顺序安装。已有基础平台时只需克隆扩展仓。
+
+```bash
+git clone --branch v0.1.0 https://github.com/swooshzq1012/geonemo-amd-cpu.git
+git clone --branch v0.1.0 https://github.com/swooshzq1012/geonemo-extensions-apps.git
+```
+
 ## 1. 先完成基础平台
 
 以下步骤在 Ubuntu 24.04 x86_64 上验证，使用系统 Python 3.12、Bash、Git、curl 和 systemd 用户会话。请用普通用户操作。两个项目放在同一台机器上，扩展服务复用基础平台的 Python 环境，把新增依赖安装到自己的 `local/` 目录。
@@ -19,7 +32,7 @@ work/
     └── local/                 安装时生成
 ```
 
-先看[基础平台安装指南](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/main/docs/setup.md)中的系统要求和磁盘用量。已有完整部署时，用 `geoctl.py status` 和 `geoctl.py verify --full` 检查现有服务，然后跳到第 2 步。首次安装时，在上图的 `work/` 目录运行以下命令。
+先看[基础平台安装指南](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md)中的系统要求和磁盘用量。已有完整部署时，用 `geoctl.py status` 和 `geoctl.py verify --full` 检查现有服务，然后跳到第 2 步。首次安装时，在上图的 `work/` 目录运行以下命令。
 
 ```bash
 cd geonemo-amd-cpu
@@ -132,7 +145,7 @@ curl --fail --silent --show-error http://127.0.0.1:13102/tasks/feed
 python3 -B appctl.py stop
 ```
 
-`stop` 只管理当前扩展目录的服务。若有任务排队或执行中，扩展 API 会拒绝停止。基础平台的停服和配置还原见[操作步骤](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/main/docs/setup.md#导出结果与停机)。
+`stop` 只管理当前扩展目录的服务。若有任务排队或执行中，扩展 API 会拒绝停止。基础平台的停服和配置还原见[操作步骤](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md#导出结果与停机)。
 
 ## 5. 三项案例和可选实验
 
@@ -142,7 +155,14 @@ python3 -B appctl.py examples --example all
 bash scripts/check.sh cases
 ```
 
-首次运行 `--prepare` 时需要访问 Sentinel 数据源和 NOAA。程序会校验输入摘要，准备上游脚本的依赖，并在基础平台的 Catalog 登记三个窗口。摘要不符时会停止。数值分析可单独运行。若要同时验证视觉服务，加上 `--require-vision`。各项指标的含义见[案例说明](../examples/README.md#7-复核变化检测光学与-sar-匹配潮位异常)。
+首次运行 `--prepare` 时需要访问 Sentinel 数据源和 NOAA。程序会校验输入摘要，准备上游脚本的依赖，并在基础平台的 Catalog 登记三个窗口。摘要不符时会停止。默认验收在 CPU 上复算三个案例，无需视觉服务。归档里有视觉结果时，也会校验它与输入影像的对应关系。各项指标见[案例说明](../examples/README.md#7-复核变化检测光学与-sar-匹配潮位异常)。
+
+如需强制复核变化检测的两幅输入图，先[配置视觉端点](agent.md)，再运行下面两行。第一行要求本次模型调用成功，第二行只检查保存的结果，缺少视觉证据时会报错。
+
+```bash
+python3 -B appctl.py examples --example all --require-vision
+bash scripts/check.sh cases --require-vision
+```
 
 ```bash
 bash scripts/bootstrap.sh annual

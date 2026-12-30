@@ -230,7 +230,9 @@ async def api(req):
                 text="FastFlowLM 当前离线。请在主机启动服务，或新建 Pi LoRA 对话。"
             )
         if backend == "lora" and not check["model"]:
-            raise web.HTTPServiceUnavailable(text="Pi 模型离线，请在主机启动 ./piwebctl.py start")
+            raise web.HTTPServiceUnavailable(
+                text="Pi LoRA 模型离线。请启动本地模型服务，再运行 python3 -B qwenpi.py check --backend lora。"
+            )
         if mode == "geo" and not check["geo"]:
             raise web.HTTPServiceUnavailable(
                 text="GeoNeMo 当前离线。可开启自由对话，或在主机启动 GeoNeMo。"

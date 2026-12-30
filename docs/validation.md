@@ -4,6 +4,12 @@
 
 2026 年 12 月 30 日，我们在一台配有 128 GB 统一内存的 Ryzen AI Max+ 395 工作站上联测基础平台和扩展项目。CPU 负责切片、检索、遥感模型和船舶检测，Radeon 8060S 运行 Pi 使用的 Qwen 语言和视觉服务。
 
+## v0.1.0 配套版本
+
+复现本页示例请安装 [GeoNeMo AMD CPU v0.1.0](https://github.com/swooshzq1012/geonemo-amd-cpu/tree/v0.1.0) 和 [Extensions & Apps v0.1.0](https://github.com/swooshzq1012/geonemo-extensions-apps/tree/v0.1.0)。两个项目都使用 NVIDIA GeoNeMo `d7d7f93`。
+
+本版[增量测试](../validation/release.json)覆盖案例验收和 Pi Web 的离线提示。使用原有视觉归档和模拟视觉服务离线后重新生成的归档各跑一次，均通过 16 项测试。加上 `--require-vision` 后，只有带视觉证据的归档通过。Pi Web 的 5 项测试通过。下文保留最初完整联测的环境与指标。
+
 ## 测试条件
 
 - **基础平台。** 使用 [GeoNeMo AMD CPU `003e370`](https://github.com/swooshzq1012/geonemo-amd-cpu/tree/003e3707ebce7547dd80711d11aba3eb58dedb4d) 和 [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81)。单独初始化 PostgreSQL、Milvus 和各项服务。12 项必需组件均就绪。可选的 Phoenix 未启用，总状态显示 `degraded`。
@@ -118,7 +124,7 @@ Sen1Floods11 扩充集有 83 张图。81 张有有效标注，其中 31 张满�
 |---|---|
 | `bash scripts/check.sh basic` | 仅标准库，9 项通过 |
 | `bash scripts/check.sh installed` | 完成安装与入库后。服务、样本和 Pi Web 28 项及 5 项子检查，MCP 桥 8 项，CPU 导入 5 项 |
-| `bash scripts/check.sh cases` | 运行全部案例后，执行 16 项检查并离线复核报告 |
+| `bash scripts/check.sh cases` | 运行全部案例后，离线复算数值并执行 16 项检查。可加 `--require-vision` 要求归档中含已验证的视觉结果 |
 | `bash scripts/check.sh models` | 跑完 [CLI 对照](experiments.md)后，3 项 |
 | `bash scripts/bootstrap.sh console` | 构建时运行任务页 Vitest，11 项通过 |
 | `bash scripts/check.sh bridge --record s2-20261024 --record s1-20261020` | 38 项完整工具、23 项只读工具、18 份 Skill，两景均需准备好报告 |

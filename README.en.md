@@ -14,12 +14,14 @@ We used SAM 2.1 to outline an island near the Port of Long Beach in five Sentine
 
 ## Quick start
 
-[Install the CPU platform](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/main/docs/setup.md) on the same Linux host, process the five sample scenes and run `python3 -B geoctl.py verify --full`. The extension uses the platform's Python environments and local imagery.
+Use [GeoNeMo AMD CPU v0.1.0](https://github.com/swooshzq1012/geonemo-amd-cpu/tree/v0.1.0) with this extension release (`v0.1.0`). Both use [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81).
+
+[Install the CPU platform](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md) on the same Linux host, process the five sample scenes and run `python3 -B geoctl.py verify --full`. The extension uses the platform's Python environments and local imagery.
 
 Start in the parent directory of `geonemo-amd-cpu`. This example installs SAM 2.1, the MCP client and the task center. Pi and the language model are optional.
 
 ```bash
-git clone https://github.com/swooshzq1012/geonemo-extensions-apps.git
+git clone --branch v0.1.0 https://github.com/swooshzq1012/geonemo-extensions-apps.git
 cd geonemo-extensions-apps
 python3 -B appctl.py connect ../geonemo-amd-cpu
 bash scripts/bootstrap.sh agent sam console
@@ -94,6 +96,8 @@ We also used the October 4 patch to search the other dates at the same location 
 | [![DINOv3 query from October 4 and its top match from October 14](docs/screenshots/dinov3-en.png)](docs/screenshots/dinov3-en.png) | [![SAM 3 produced a 531-pixel island mask on October 4](docs/screenshots/sam3-en.png)](docs/screenshots/sam3-en.png) |
 | October 14 ranked first with cosine similarity 0.8963 | Only October 4 yielded a nonempty mask |
 
+These examples use OlmoEarth by Ai2, TESSERA by the University of Cambridge team, and DINOv3 and SAM 3 by Meta. The OlmoEarth maps are subject to the [OlmoEarth Artifact License](LICENSES/OlmoEarth.txt), including the use restrictions in Section 2. See [model and dataset terms](THIRD_PARTY.md).
+
 [View the five-scene experiment](docs/validation.md#1-五景检索和模型组合)
 
 ## Models and data
@@ -111,6 +115,8 @@ You can also [import your own RGB images](docs/data.md#接入自己的-rgb-数�
 [Seven example tasks](examples/README.md) · [Pixel embeddings and spatial indexing](docs/experiments.md) · [Image quality filters](docs/data.md#怎样选出可比较的影像)
 
 ## License
+
+Contains modified Copernicus Sentinel data (2026).
 
 Original contributions use the [MIT License](LICENSE). Obtain models and datasets separately under their respective licenses. See [third-party sources](THIRD_PARTY.md) and [NOTICE](NOTICE).
 

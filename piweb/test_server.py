@@ -91,7 +91,9 @@ class Web(unittest.IsolatedAsyncioTestCase):
             return {"model": False, "fastflow": True, "geo": True}
 
         with patch.object(server, "rpc", good), patch.object(server, "health", amd_only):
-            self.assertEqual((await self.post()).status, 503)
+            offline = await self.post()
+            self.assertEqual(offline.status, 503)
+            self.assertIn("qwenpi.py check --backend lora", await offline.text())
             for rev in (0, 1):
                 response = await self.post(backend="fastflow", revision=rev)
                 self.assertEqual(
