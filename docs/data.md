@@ -2,15 +2,15 @@
 
 [项目首页](../README.md) · [模型接入](architecture.md) · [复现实验](experiments.md)
 
-## 三类输入分开管理
+## 先选数据入口
 
-| 输入 | 最小标识 | 落地方式 | 可调用工具 |
+想用 SAM 分割港区的五期切片，用 `earth_sam` 和位置编号。要给 Sen1Floods11 的一张图做分割，用 `sample_segment` 和样本编号。把样本登记到 Catalog 后，推理时仍然使用样本编号。
+
+| 输入 | 如何定位 | 数据放在哪里 | 常用工具 |
 |---|---|---|---|
-| 洛杉矶港与长滩附近的五期影像 | 产品名、日期、切片左上角行列、尺寸 | 第一仓保存 SAFE 和 Clay。本仓 `stage` 保存 910 张彩色预览、切片数组、元数据与摘要 | `earth_sites`、`similar_chips`、`scene_search`、`scene_view` 以及五个 `earth_*` 模型 |
-| 整景或案例窗口 | Catalog 集合、记录与资产 ID | `maritime-amd` 使用第一仓的完整 S1/S2 产品。另一个集合 `amd-examples-v1` 只登记 3 个案例窗口 | 船舶专用目录和检测工具、`geonemo_example` |
-| 基准与自定义样本 | `dataset + version + sample_id` | 本仓 `local/geo/lab/registry/` 保存版本、预览、标签、时序、质量和检索特征，按需单独登记到 Catalog | `sample_catalog`、`sample_search`、`sample_profile`、`sample_quality` 和样本推理工具 |
-
-三个入口的 ID 不能互换。把基准数据登记到 Catalog 后，五景 Pack 的地理输入约定仍然有效。用 `sample_segment`、`sample_rank` 运行基准样本，不能直接把任意样本 ID 当成 `earth_sam` 的地理位置。
+| 洛杉矶港与长滩港的五期影像 | 产品名、日期、切片左上角行列和尺寸 | 基础平台保存 SAFE 和 Clay 向量。扩展项目用 `stage` 导入 910 张彩色预览、切片数组、元数据和摘要 | `earth_sites`、`similar_chips`、`scene_search`、`scene_view` 和五个 `earth_*` 模型 |
+| 整景产品或案例窗口 | Catalog 集合、记录与资产 ID | `maritime-amd` 包含基础平台的完整 S1/S2 产品。`amd-examples-v1` 登记三个案例窗口 | 船舶目录与检测工具、`geonemo_example` |
+| 基准样本和自定义样本 | `dataset + version + sample_id` | 扩展项目的 `local/geo/lab/registry/` 存放版本、预览、标签、时序、质量和检索特征。可另行登记到 Catalog | `sample_catalog`、`sample_search`、`sample_profile`、`sample_quality` 和样本推理工具 |
 
 ## 已验证的六个集合
 
@@ -22,13 +22,13 @@
 | `floodplus` | 83 | 81 | 同一验证列表，剔除先导 6 组 | 在同一选集上比较 NDWI、VV 与分割 |
 | `pastis` | 160 | 160 | IGNF PASTIS-HD 中的 PASTIS-R 数据，40 地点 × 4 季度，96 训练、32 验证、32 测试 | 读完整光学和升降轨雷达序列，分析作物时序与采样间隔 |
 | `cloudsen` | 185 | 185 | CloudSEN12+，37 地点 × 5 期，90 验证、95 测试 | 比较专家掩膜和云量估计，追查误判 |
-| 合计 | **546** | **543** | 初期 118 组，加 83、160、185 组 | 单次入库计数，不代表完整公开基准规模 |
+| 合计 | **546** | **543** | 六组本地子集 | 按可浏览样本计数 |
 
-`size` 是可浏览样本数。时序库的全部观测另见 `timeseries.observations`，同址各季度或各期预览不能当作互相独立的地点。有效标注指存在可评价信息，不保证每幅有水面、目标或充足的晴空。来源、版本与条款见[外部组件](../THIRD_PARTY.md)。
+`size` 表示可浏览的样本数。时序数据的完整观测次数见 `timeseries.observations`。例如，PASTIS-R 的 160 张预览来自 40 个地点。有效标注表示能参与评估，标注区域内可能没有水体或目标。各集合的来源、版本和使用条款见[第三方来源](../THIRD_PARTY.md)。
 
 ## 导入、检查和切换版本
 
-[`assets.py`](../geoext/assets.py) 使用[摘要锁](../geoext/lab/pins.json)核对来源清单，并逐文件复查。下载器固定上游仓库修订或指定的验证集文件。[`ingest.py`](../geoext/samples/ingest.py) 校验样本、保留原生数组、生成 PNG，按集合特性计算质量，使用 DINOv3 和 RemoteCLIP 编码，再以最终清单 SHA-256 创建版本目录。
+[`assets.py`](../geoext/assets.py) 按指定的上游版本或验证集清单下载文件，并对照[校验清单](../geoext/lab/pins.json)逐项核实摘要。[`ingest.py`](../geoext/samples/ingest.py) 保留原生数组，生成 PNG 预览，计算质量指标、DINOv3 和 RemoteCLIP 向量。最终清单的 SHA-256 就是版本号。
 
 ```text
 local/geo/lab/
@@ -46,7 +46,7 @@ local/geo/lab/
 └── runs/ep_…/                     任务记录、输入来源和结果
 ```
 
-版本发布在本机加锁，先完成暂存与校验，再切换活动清单。已发布的历史版本保留。切换后重放旧选集，必须显式指定旧版本，或者先恢复相应活动版本。版本不同会拒绝合并。
+导入时，程序持有本机文件锁，在暂存目录校验文件后切换活动版本。旧版本仍保留在磁盘上。下面以 EuroSAT 为例。最后一条命令用于切换版本，先把 `EUROSAT_VERSION` 设为 `--versions` 列出的完整摘要。重放旧选集时，请指定原版本或将它重新设为活动版本。同一选集中的样本必须来自同一版本。
 
 ```bash
 python3 -B appctl.py ingest eurosat
@@ -57,7 +57,7 @@ python3 -B appctl.py ingest --activate "${EUROSAT_VERSION:?请填完整的64位�
 
 ## 接入自己的 RGB 数据
 
-最小入口接受本机清单。执行下列命令会生成 8 张程序化条纹图、生成摘要、导入并校验，内容只用于验证接口。重复生成遇到已有同名目录会退出，避免覆盖。
+先用八张条纹图试一次。第一条命令用 Python 标准库生成图片和清单，目录已存在时会退出。后两条命令要先按[安装指南](setup.md)连接基础平台、安装模型依赖并准备 `dinov3` 和 `scene` 权重。
 
 ```bash
 python3 -B -m examples.demo_rgb
@@ -85,27 +85,30 @@ python3 -B appctl.py ingest --check toy-rgb
 }
 ```
 
-- 必须提供 `name`、`image`、`sha256`。文件留在本集合内，使用相对路径，禁止符号链接。图片必须为 RGB，总像素不超过 4,194,304。
-- `split` 可取 `pool`、`train`、`val`、`test`、`paired`，默认 `pool`。名称、类别、地区和场景字段使用 1 至 96 个字母、数字、下划线、点、空格或连字符等受支持字符。
-- `boxes_xyxy` 表示左上和右下的像素坐标。空数组表示标注过且无目标，省略表示没有这类标注。只有满足正负配对条件的集合才暴露小目标筛选能力。
-- RGB 自定义入口不补造 CRS、SAR、云量与光谱波段。新多传感器数据需要增加读取适配器、网格检查、有效掩膜、标注解释和测试，参见 [multi.py](../geoext/samples/multi.py) 与 [ingest.py](../geoext/samples/ingest.py)。
+- `name`、`image` 和 `sha256` 必填。`image` 使用集合目录内的相对路径，指向普通文件，路径中不能有符号链接。每张图为 RGB，最多 4,194,304 个像素。
+- `split` 可取 `pool`、`train`、`val`、`test` 或 `paired`，默认 `pool`。名称、类别、地区和场景字段长度为 1 至 96 个字符，可使用字母、数字、下划线、点、空格或连字符。
+- `boxes_xyxy` 记录左上角和右下角的像素坐标。空数组表示标注过且无目标，省略该字段表示没有框标注。小目标筛选需要配对的正负样本。
+- 这个入口只读取 RGB。要接入新的多传感器数据，还需实现波段读取、坐标与网格检查、有效掩膜、标注解析和测试，参见 [multi.py](../geoext/samples/multi.py) 和 [ingest.py](../geoext/samples/ingest.py)。
 
-## 质量条件怎样解释
+## 怎样选出可比较的影像
 
-1. [光学](../geoext/samples/quality_cpu.py)使用 OmniCloudMask 或该集合定义的预处理。云量按有效像元中的云计算，可见比例按全图去除无效、云和云影后的比例计算。云少不保证可见地表多。
-2. [筛选](../geoext/samples/quality.py)对条件取交集。缺少指标的样本不能通过对应阈值。雷达按有效覆盖率筛选。纯 RGB 只能检查曝光、清晰度等代理指标。
-3. `sample_search` 只查询。批量下游使用 `sample_quality` 生成选集，按 `examined → eligible → selected` 分别报告参评、达标和实际入选数量。质量任务排除测试划分。选集上限为 48。
-4. `sample_water` 的光学基线为 NDWI 大于 0，雷达基线为 VV 小于 −17 dB。评估仅使用有效标注。预测和真值并集为空时单图 IoU 不定义。不要把未评估样本记为满分。低云、曝光正常、模型有输出均不能代替精度评估。
+在[水体提取实验](validation.md)中，`floodplus` 有 83 张图。要求有有效标注后，81 张参加筛选（`examined`）。其中 31 张符合 `max_cloud=5` 和 `min_clear=90`（`eligible`），取前 3 张（`selected`）交给后续任务。
 
-在当前 `floodplus` 版本上，83 张中 81 张有有效标注，以 `max_cloud=5`、`min_clear=90` 筛选后有 31 张候选。只取 3 张的实验结果见[验证记录](validation.md)。
+**云量低，为什么可见地表仍然少？** [光学质控](../geoext/samples/quality_cpu.py)用 OmniCloudMask 或数据集指定的预处理估算云量。云量以有效像元为分母。可见地表比例以全图为分母，扣除无效像元、云和云影。两者的分母和剔除条件都不同。
 
-## 登记到第一仓 Catalog
+- 想先看看有哪些图，用 `sample_search`。要让几种模型复用相同的输入，用 `sample_quality` 生成选集，再把返回的任务号传给下游。每次最多选 48 张，筛选排除测试集。
+- [筛选程序](../geoext/samples/quality.py)要求样本满足所有指定条件。缺少对应指标的样本会被排除。雷达影像按有效覆盖率筛选，纯 RGB 图像可检查曝光和清晰度。
+- `sample_water` 用 NDWI > 0 或 VV < −17 dB 提取水体。只对有有效标注的像元评分。预测和真值的并集为空时，单图 IoU 无定义，单独计数。
+
+## 登记到 GeoNeMo Catalog
+
+需要从基础平台浏览样本时，再执行这一步。Pi 的 `sample_*` 工具可以直接查询本地样本库。
 
 ```bash
 python3 -B appctl.py publish floodplus
 python3 -B appctl.py publish --check floodplus
 ```
 
-不指定集合键时处理全部活动版本。[`publish.py`](../geoext/samples/publish.py) 以 `bench-<集合键>-<版本前12位>` 建立集合，保存完整版本和样本摘要、传感器、划分、质量元数据。存在地理边界时变换为 WGS84，缺失时留空。PNG 放在第一仓受管媒体根目录。原始 NPZ、标签及检索矩阵仍由第二仓管理。
+省略集合键会处理全部活动版本。[`publish.py`](../geoext/samples/publish.py) 使用 GeoNeMo Python 客户端分批登记，集合名为 `bench-<集合键>-<版本前12位>`。程序用幂等键处理重复请求，回读记录并检查预览。遇到同名冲突时会停止。
 
-登记通过官方 Python 客户端分批执行，使用幂等键，回读记录并检查预览。发现同名冲突会停止。此命令只更新本机 GeoNeMo 数据目录，不连接代码托管平台，也不会扩大第一仓默认 HTTP MCP 的集合白名单。Pi 仍通过 `sample_*` 查询本地版本。
+Catalog 保存完整版本号、样本摘要、传感器、划分和质量元数据。地理边界存在时转换成 WGS84，缺失时留空。PNG 写入基础平台的媒体目录，原始 NPZ、标签和检索矩阵留在扩展项目中。基础平台 HTTP MCP 允许查询的集合仍由原配置决定。

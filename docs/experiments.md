@@ -1,21 +1,21 @@
-# 下游实验的输入、对照和复用
+# 比较模型与复用像元特征
 
 [首页](../README.md) · [安装步骤](setup.md) · [模型与注册](architecture.md) · [实测结果](validation.md)
 
-`appctl.py lab` 是带实验模型的独立 GeoNeMo CLI。`appctl.py pixels`、`compare-olmo` 和 `coverage` 处理已完成的结果。它们提供可以复算的对照，不是自动触发的后台任务。在线模型作业和样本任务可以在任务中心追踪，离线实验另存到本仓。
+`appctl.py lab` 在 GeoNeMo CLI 中运行单个模型。已有任务结果时，用 `pixels` 建立像元索引，`compare-olmo` 比较两个版本的 OlmoEarth，或用 `coverage` 评估切片检索能覆盖多少船舶候选。任务中心显示在线推理过程，离线分析结果写入扩展目录。
 
-## 输入相同，比较方式不同
+## 怎样选择实验
 
-| 数据 | 可以做的比较 | 不能得出的结论 |
+| 想回答的问题 | 实验方法 | 结果含义 |
 |---|---|---|
-| 五期 128 × 128 的同址窗口 | RGB 检索、逐期框分割、逐期特征相似度、联合编码 | 仅凭相似度或掩膜无法确定目标身份、类别或变化原因 |
-| OlmoEarth 1.3 Base 与 1.2 Nano | 在相同日期和面积预算下各自检索，比较与光谱参考区域的重合 | 参考区域缺少独立人工标注，IoU 不能当作验证集精度 |
-| TESSERA 本地 v2 Nano 与公开年度产品 | 分开检查输入、时段、网格、量化和有效像元 | 年度产品与本地五期联合输入不能视为同一个模型空间 |
-| 船舶候选与切片检索 | 在相同复核预算下，找到的切片覆盖了多少检测器候选 | 不能据此推算实船总数或独立检测召回率 |
+| 一座小岛在五期影像里有什么差别？ | 在同一 128 × 128 窗口比较 RGB、分割轮廓和特征相似度 | 逐期特征保留日期，联合编码给出跨期的整体特征 |
+| 两个版本的 OlmoEarth 找到的区域差多少？ | 固定日期和面积，分别计算与光谱参考区的重叠 | 这个 IoU 衡量与光谱规则的一致性，参考区由程序生成 |
+| 本地 TESSERA 和公开年度产品怎样比较？ | 分别检查输入、时段、网格、量化和有效像元 | 两种产品各自使用独立的特征空间 |
+| 每天只能复核几十张切片，哪种排序能覆盖更多船舶候选？ | 固定每天的张数，统计入选切片中的候选中心 | 参照物是检测器输出。要算对真实船舶的召回率，另需人工标注 |
 
 ## 逐期与联合编码
 
-先按[准备说明](setup.md)安装 `models` 并获取 `sam`、`sam3`、`dinov3`、`encoders`、`olmo13`、`eurosat`、`levir` 和需要的完整产品。SAM 3 与对应的完整测试需要自行取得权重。命令中 `--chip` 依次填写基础网格行、列。
+先按[安装指南](setup.md)安装 `models`，准备 `sam`、`dinov3`、`encoders`、`olmo13`、`eurosat`、`levir` 和完整的 Sentinel-2 产品。要运行 SAM 3 或最后的完整模型测试，还需[导入 SAM 3 权重](setup.md#sam-3)。`--chip 6528,9344` 指定切片左上角在基础网格中的行和列。
 
 ```bash
 python3 -B appctl.py lab --help
@@ -30,11 +30,18 @@ python3 -B appctl.py compare-olmo
 bash scripts/check.sh models
 ```
 
-[对照脚本](../geoext/lab/compare_olmo.py)从首期的参考像元提取查询向量，在后四期各自取相似度最高的有效位置。光谱参考来自近红外与 NDWI 的连通区域。程序在 10 米网格上比较 256、512、1024 个像元三档面积，另将 Base 降采样至 40 米，与 Nano 的 40 米输出对照。结果位于 `local/geo/lab/results/olmoearth-replay.json` 及同名 NPZ。改变面积预算会显著影响结果。
+[对照脚本](../geoext/lab/compare_olmo.py)用首期参考像元的特征作为查询，在后四期分别选出相似度最高的有效像元，再与近红外和 NDWI 生成的连通区域比较。
+
+- 在 10 米网格上分别取 256、512 和 1,024 个像元，观察候选面积对 IoU 的影响。
+- 将 Base 降采样到 40 米，再与 Nano 的原生 40 米输出比较，尽量减少网格分辨率的影响。
+
+结果保存在 `local/geo/lab/results/olmoearth-replay.json` 和同名 NPZ 文件中。
 
 ## 从任务中心复用像元特征
 
-[像元缓存](../geoext/lab/pixel_store.py)是可复现实验。它从本目录的成功任务读取 `data.npz` 和有效掩膜，不重新推理。支持本地五期 OlmoEarth、TESSERA 的 10 米输出。40 米 Nano、公开年度产品和图像级向量不在扫描范围内。
+[像元索引程序](../geoext/lab/pixel_store.py)从已完成的 OlmoEarth 和 TESSERA 任务读取 `data.npz` 与有效掩膜。换一块查询区域时，可以复用已有特征，省去再次推理的开销。目前索引覆盖本地五期数据的 10 米网格。40 米 Nano、公开年度产品和整张图的向量分开存放。
+
+如果还没有任务，先运行 `python3 -B appctl.py start api console`。以下测试通过 MCP 提交任务，从任务中心读取原图、结果图和父任务。`acceptance packs` 还会用到 SAM 3，单独验证像元复用时可以跳过这行。
 
 ```bash
 bash scripts/bootstrap.sh annual
@@ -42,22 +49,24 @@ bash scripts/check.sh acceptance packs
 bash scripts/check.sh acceptance pixels
 ```
 
-最后一项自动为两个地点创建任务，首个地点使用分割区域，第二个地点作为候选，执行跨位置查询并写出 `output/geo-multisensor/pixel-replay.json`。如果已有兼容任务，也可以分开建立索引和查询。`FEATURE_ID` 必须对应首期区域非空的特征任务，同一特征空间中还要有另一个地点。
+`acceptance pixels` 在 `r6528_c9344` 分割出查询区域，再分别用 OlmoEarth 和 TESSERA 到 `r6400_c9216` 查找相似像元。结果写入 `output/geo-multisensor/pixel-replay.json`。
+
+已有兼容任务时，直接用下面两条命令。把 `FEATURE_ID` 设为以 `ep_` 开头的特征任务号。查询区域首期须有有效像元，同一特征空间里还要有另一个地点。
 
 ```bash
 python3 -B appctl.py pixels
 python3 -B appctl.py pixels --query "${FEATURE_ID:?请提供特征任务号}"
 ```
 
-| 步骤 | 落盘方式和检查 |
+| 步骤 | 存储和检查方法 |
 |---|---|
 | 区分特征空间 | 将模型、版本、时序模式、波段、预处理、步长、输出字段、维数和度量编码进 `space_id` |
 | 判断能否复用 | 以空间、格网、位置、源摘要、日期、切片标识生成 `cid`。兼容任务共享数据块，各自保留来源。相同键下出现不同特征内容时停止 |
 | 存储 | `local/geo/lab/pixel-pilot/<cid>.zarr` 使用 Zarr v3。特征按 `1 × 64 × 64 × 128` 分块，另存有效掩膜与按 32 × 32 像元池化的向量。逐期有 5 层，联合有 1 层 |
-| 索引 | `pixel.sqlite` 包含 `cube`、`layer`、`provenance` 和 R*Tree `footprint`。按投影位置、日期间隔和空间筛选图层。重建时先完成临时库完整性检查 |
+| 索引 | `pixel.sqlite` 包含 `cube`、`layer`、`provenance` 和 R\*Tree `footprint`。按投影位置、日期间隔和空间筛选图层。重建时先完成临时库完整性检查 |
 | 复查 | 重新计算区域相似度，与原任务逐像元比较。更换查询区域，跨位置精确排序，比较分块预筛和 FP16 候选库的前十名 |
 
-[PostGIS 样例](../geoext/lab/pixel_postgis.sql)演示临时表、GiST 空间查找和像素定位。它需要具备 PostGIS 的测试会话，结束时回滚。没有常驻服务、自动入库或面向全域的向量索引。当前网格限定在 `EPSG:32611` 的固定样区。
+日常查询直接读 SQLite 和 Zarr。要试用 GiST 空间索引，可以在启用了 PostGIS 的测试会话中运行 [PostGIS 样例](../geoext/lab/pixel_postgis.sql)。脚本用临时表演示如何从坐标定位像元，结束时回滚。示例网格位于 `EPSG:32611`。
 
 ## 年度产品小窗
 
@@ -68,15 +77,17 @@ python3 -B appctl.py lab olmoearth
 python3 -B appctl.py lab tessera
 ```
 
-[取数器](../geoext/lab/annual.py)按经纬度定位到 UTM 网格，读取 Source Cooperative 的小窗和年份。默认位置为东经 71.8430、北纬 29.3094，年份为 2024 与 2025。OlmoEarth 1.3 与 TESSERA v1.1 分别使用自身的量化还原方式。保留来源与摘要，不会把年度数组和港口窗口混入一个向量库。
+[取数器](../geoext/lab/annual.py)把经纬度转换到 UTM 网格，按位置和年份从 Source Cooperative 读取影像窗口。默认坐标为东经 71.8430°、北纬 29.3094°，年份为 2024 和 2025。OlmoEarth 1.3 与 TESSERA v1.1 各自还原量化值、记录来源和摘要。年度数组单独保存，港区检索只使用本地五期数据。
 
 ## 用五景船舶候选检验检索覆盖
 
-需要第一仓已有五期 Sentinel-2 检测，第二仓已完成 `stage`、`gallery` 和 `scene`。单个船舶案例、仅一景光学与一景 SAR 都不够。若只需要查看整景报告，按[部署步骤](setup.md)选择已有产品即可。
+先在基础平台完成五期 Sentinel-2 船舶检测，再在扩展项目中完成 `stage`、`gallery` 和 `scene`。如果已经跑完一景光学和一景雷达，只想看这两景的报告，请按[整景报告步骤](setup.md#完整-sentinel-2-产品与-maritime)传入相应产品 ID。
 
 ```bash
 python3 -B appctl.py maritime s2-20261004 s2-20261009 s2-20261014 s2-20261019 s2-20261024
 python3 -B appctl.py coverage
 ```
 
-[覆盖实验](../geoext/lab/coverage.py)核对五份候选 CSV 摘要、产品、运行号和坐标，把候选中心分配到已有切片。首期建立单图参照或正负样本中心差向量，后四期分别按每天 18、36、91 和 182 张的预算排序。RRF 在排名层融合，不直接混算不同编码器的向量。阈值为 0.9 与 0.5。详见 `local/geo/lab/results/harbor-coverage.json`。各期共享地理位置，属于跨期对照。
+[覆盖实验](../geoext/lab/coverage.py)核对五份候选 CSV 的摘要、产品、运行号和坐标，按候选中心所在位置匹配切片。第一期提供查询图或正负样本的特征中心差。后四期每天分别取排名前 18、36、91 和 182 张切片，对照检测分数阈值 0.9 和 0.5 下的候选覆盖数。
+
+倒数排名融合（RRF）合并各编码器的排序，向量计算仍在各自的特征空间内完成。五期影像覆盖相同地点，比较的是跨期检索效果。完整结果保存在 `local/geo/lab/results/harbor-coverage.json`。

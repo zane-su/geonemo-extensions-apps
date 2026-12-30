@@ -1,24 +1,27 @@
-# 贡献与验证
+# 贡献指南
 
-[项目职责](docs/architecture.md) · [数据约定](docs/data.md) · [Agent 工具](docs/agent.md) · [验证范围](docs/validation.md)
+[架构](docs/architecture.md) · [数据约定](docs/data.md) · [Pi 工具](docs/agent.md) · [测试记录](docs/validation.md)
 
-## 选择修改位置
+## 修改哪个项目
 
-- 上游 SDK、标准服务、基础 Clay 语料、CPU 依赖、Milvus 和 Maritime 实际执行器的变更属于第一仓。改变跨仓接口时，记录所用平台基线及向前兼容条件。
-- 新增实验模型需要增加一个 `*_part.py`、能力与就绪检查、输入约束、隔离推理、文件校验和独立 Skill。可以对照 [SAM](geoext/lab/sam_part.py)、[任务输入](geoext/earth/contracts.py)和[注册](geoext/earth/registration.py)。
-- 数据接入保持版本不可变，严格区分未知、无效、空标注与未检出。检查训练、验证、测试以及同地点跨期泄漏。新质量字段需注明分母和缺失语义。
-- MCP 工具只承接明确的单项操作。新增工具先按完整模式处理，逐项判断能否放进只读表。保留模型按返回结果自主选工具的能力。固定调用次序只放在指定案例或回归测试。
-- 每个展示组件要能处理缺失、仍在运行、失败、输出已损坏和调用被拒绝的情况。保留传感器、原始数据、父任务和评估口径。尽量用合成输入复现小问题。
+模型 Pack、数据导入、Pi 工具和任务页面都在这里开发。涉及 Clay 语料、CPU 依赖、Milvus、上游 SDK 集成或 Maritime 检测器的改动，请到 [GeoNeMo AMD CPU](https://github.com/swooshzq1012/geonemo-amd-cpu) 提交。如果两个项目的接口都要改，请在变更说明中写明兼容的平台版本。
 
-## 检查
+## 开发时注意什么
 
-无需安装即可运行 `bash scripts/check.sh basic`。安装后按[验收说明](docs/validation.md)选择相关测试。提交阶段运行以下命令。
+- **模型。** 参考 [SAM](geoext/lab/sam_part.py) 增加 `*_part.py`，定义[输入参数](geoext/earth/contracts.py)并[注册](geoext/earth/registration.py)模型。补齐就绪检查、独立推理环境、结果文件校验和对应的 Skill。
+- **数据。** 更新样本时保留旧版本。区分未知标注、无效标注、已标注但无目标和模型未检出。检查同一地点的不同日期是否跨越了训练、验证和测试划分。增加质量指标时注明分母和缺失值的含义。
+- **MCP。** 一个工具完成一项操作，返回下一步可以引用的任务号或结果。将固定调用顺序留在回归测试和指定案例中，让 Pi 根据查询结果选择后续操作。新增工具默认放入完整模式，确认权限后再考虑加入只读模式。
+- **界面。** 页面要能显示运行中、失败、访问被拒绝和文件缺失或损坏等状态。结果旁保留传感器、原始数据、父任务和指标定义。小问题优先用合成样本复现。
+
+## 提交前运行检查
+
+刚检出源码即可运行 `bash scripts/check.sh basic`。安装后按[测试说明](docs/validation.md)选择相关用例。暂存本次修改后运行以下命令。
 
 ```bash
 git diff --cached --check
 bash scripts/check.sh source
 ```
 
-`source` 核对暂存内容。在没有 Git 的全新解压目录中核对完整文件树。它要求验证记录和运行代码、锁文件、Skill、测试保持一致。修改业务代码后请完成对应联测，再根据 [snapshot.py](scripts/snapshot.py) 生成并复核摘要。不要为了让检查通过而只修改摘要里的哈希。
+在 Git 工作区中，`source` 检查暂存内容。在新解压的源码目录中，它检查整棵文件树。验证记录包含运行代码、依赖锁、Skill 和测试的摘要。改动这些文件后，请重跑相关联测，再用 [snapshot.py](scripts/snapshot.py) 生成结果并复核。
 
-说明修改目的、涉及的接口和实测范围。环境缺少模型或数据时，请明确标出未执行项。原创贡献采用本仓 MIT 许可，引用或修改第三方代码必须保留来源与必要声明。
+提交说明里请写明修改目的、涉及的接口、已验证的场景和未运行的测试。原创贡献采用 [MIT](LICENSE)。引用或改编第三方代码时，请保留来源和相应声明。

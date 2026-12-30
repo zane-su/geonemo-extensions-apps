@@ -2,34 +2,35 @@
 
 [首页](../README.md) · [架构](architecture.md) · [准备数据](data.md) · [可直接试用的问题](../examples/README.md) · [联测结果](validation.md)
 
-Pi 是可选客户端。它根据用户的目标、当前工具表和返回的数据决定下一步。模型可以只查询一次，也可以先检索，再筛选、提交作业、等待或追问。服务端检查输入、保存父子关系和结果，任务是否成立不依赖自然语言回答。
+在 Pi Web 里问「从扩充集选三张低云影像，比较光学和雷达提取的水体」，Pi 会根据可用数据和工具决定怎样处理。想知道两次推理是否用了同一批影像，打开任务详情，比较 `parents` 和 `inputs`。也可以让 Pi 只读复核这两个字段。
 
-## 入口与职责
+## Pi 从哪里获取工具
 
-| 入口 | 可见范围 | 实现 |
+| 入口 | 可用功能 | 实现 |
 |---|---|---|
-| `core` | 第一仓 HTTP MCP 允许的 8 个只读方法，覆盖 Catalog、Clay 语料、向量检索与 GKB 单项查询 | [连接与白名单](../geoext/settings.py) |
-| `geonemo` | 本仓 stdio MCP，正常模式 38 项，只读模式 23 项。和上面的 8 项独立计数 | [工具表](../geoext/pilink/__init__.py)、[参数转换与执行](../geoext/pilink/mcp.py) |
-| `geonemo-earth` | 给其他本机 MCP 客户端使用的精简入口。15 项模型和样本工具，7 个扩展 Skill | [生成配置](../geoext/earth/registration.py)和 [适配器](../geoext/earth/mcp.py) |
-| Skill | 本仓 7 份和固定上游 11 份，可通过 `read_skill` 或 `skill://<名称>/SKILL.md` 读取。Skill 解释适用范围、参数、输出和误区 | [本仓 Skill](../geoext/earth/skills/)与第一仓上游 `core/mcp/src/geonemo/mcp/_skills` |
+| `core` | 基础平台的 HTTP MCP。Pi 可调用 8 个只读工具，查询 Catalog、Clay 语料、向量和 GKB 记录 | [连接配置与工具清单](../geoext/settings.py) |
+| `geonemo` | 扩展服务的 stdio MCP。完整模式有 38 个工具，只读模式有 23 个。可用 `python3 -B appctl.py mcp` 单独启动 | [工具表](../geoext/pilink/__init__.py)、[参数转换与执行](../geoext/pilink/mcp.py) |
+| `geonemo-earth` | 为其他本机客户端提供 15 个模型和样本工具及 7 份 Skill。用 `python3 -B appctl.py earth-mcp` 启动 | [生成配置](../geoext/earth/registration.py)和[适配器](../geoext/earth/mcp.py) |
 
-启动扩展 API 后，精简客户端配置位于 `local/geo/lab/mcp.json`。其中的绝对路径由本机生成，复制到其他机器时需重新生成。Pi 的扩展入口已包含这 15 项，避免再注册相同工具。两个 stdio 入口都要求在本机可信用户下运行。
+Pi 通过 `read_skill` 或 `skill://<名称>/SKILL.md` 查阅参数、输出格式和适用场景。18 份 Skill 中有 7 份来自[扩展项目](../geoext/earth/skills/)，其余 11 份来自基础平台检出的上游目录 `core/mcp/src/geonemo/mcp/_skills`。
 
-### 38 项能力的组成
+扩展 API 启动时会在 `local/geo/lab/mcp.json` 生成 `geonemo-earth` 的客户端配置。配置里含本机绝对路径，换机器后需重新生成。Pi 已经通过 `geonemo` 接入这 15 个工具，无需重复注册。
+
+### 扩展工具清单
 
 | 数量 | 用途 | 工具 |
 |---|---|---|
 | 7 | 五景定位、推理、跟踪 | `earth_sites`、`earth_dinov3`、`earth_sam`、`earth_sam3`、`earth_olmoearth`、`earth_tessera`、`earth_result` |
 | 8 | 样本、时序、质量与推理 | `sample_catalog`、`sample_search`、`sample_profile`、`sample_quality`、`sample_rank`、`sample_screen`、`sample_segment`、`sample_water` |
-| 11 | 第一仓 Maritime 集合与检测 | `catalog_list_collections`、`catalog_search`、`catalog_get_record`、`show_imagery`、两种传感器的 `sentinel_*_vessel_detection_start`、`vessel_detection_get_status`、`vessel_detection_get_result`、`show_vessels`、`vessel_detection_render_report`、`vessel_detection_cancel` |
+| 11 | Maritime 产品与船舶检测 | `catalog_list_collections`、`catalog_search`、`catalog_get_record`、`show_imagery`、两种传感器的 `sentinel_*_vessel_detection_start`、`vessel_detection_get_status`、`vessel_detection_get_result`、`show_vessels`、`vessel_detection_render_report`、`vessel_detection_cancel` |
 | 10 | 场景、案例和换算 | `system_status`、`pixel_area`、`distance_km`、`lowest_cloud`、`geonemo_catalog`、`similar_chips`、`scene_search`、`scene_view`、`port_report`、`geonemo_example` |
 | 2 | 发现与复查 | `read_skill`、`task_list` |
 
-`core` 与 `geonemo` 中的同名 Catalog 操作有不同作用域。前者读取平台公开给该服务的集合，后者限于 Maritime。Pi 使用工具前缀区分二者。`tool_search` 和资源发现属于 Pi 内部功能，不计入 38 项。
+两个入口都有 `catalog_search`。用 `core` 查平台开放的集合，用 `geonemo` 查 Maritime 产品。上表只统计 `geonemo` 的工具，`core` 的 8 个工具和 Pi 内部的 `tool_search`、资源发现功能另计。
 
 ## 配置本机模型
 
-[先准备基础服务与扩展 API](setup.md)。后端由使用者另行安装并启动。本仓按 [Pi 锁文件](../pi/package-lock.json) 安装 CLI 1.8.0，生成隔离的工作目录与配置。两种语言模型可以只配置一个。视觉端点仅供图文检索复核与案例判读等可选环节使用。
+[启动基础平台和扩展 API](setup.md) 后，选择一个本地语言模型服务。安装脚本按[Pi 锁文件](../pi/package-lock.json)安装 Pi CLI 1.8.0，并为它创建独立工作目录。语言模型服务需要自行启动。要让模型复核图文检索结果或判读案例图片，可再接入视觉端点。
 
 | 角色 | 回环默认端口 | 启动前检查 |
 |---|---|---|
@@ -37,9 +38,11 @@ Pi 是可选客户端。它根据用户的目标、当前工具表和返回的�
 | `fastflow` | 8089 | `/api/ps` 中已加载 `qwen4-oga-hipep:35b-a3b`，后端 `oga-hipep`，设备 `gpu`，聊天走 `/v1` |
 | `vision` | 8080 | [视觉客户端](../qwen4.py)请求 `qwen4-35b-a3b`，需支持图像输入。用 `examples --require-vision` 做实际验证 |
 
-别名和适配器文件名检查无法验证远端权重摘要。视觉客户端中的 revision 仅记录预期版本。FastFlow 使用本地占位令牌，并通过 [参数顺序适配](../amdflow/ordered-tools.mjs) 兼容工具参数格式。两个后端不共用 LoRA 密钥。
+检查命令核对服务报告的模型名和适配器配置。若要确认权重版本，请另行核对文件摘要。视觉客户端里的 `revision` 记录预期版本。
 
-`LORA_KEY_FILE`、`VISION_KEY_FILE` 指向本用户所有的绝对路径普通文件，权限限本用户，例如 `0600`。按需传入相应参数，不能把密钥内容放进命令行。
+### 使用 LoRA
+
+下面的命令同时连接 LoRA 和视觉服务。将 `LORA_KEY_FILE` 和 `VISION_KEY_FILE` 设为密钥文件的绝对路径，文件归当前用户所有，权限可设为 `0600`。只用语言模型时，省略 `--vision-key-file` 及其参数。
 
 ```bash
 bash scripts/bootstrap.sh agent pi
@@ -50,7 +53,9 @@ python3 -B qwenpi.py ask --backend lora --read-only '列出可用的遥感数据
 python3 -B appctl.py start api console pi
 ```
 
-只用 FastFlow 时，在 `bootstrap` 后可直接执行以下命令。端口可通过 `configure` 的 `--lora-port`、`--vision-port` 或 `--fastflow-port` 改写。切换配置后重启有关进程。
+### 使用 FastFlow
+
+安装好 Pi 后执行以下命令。FastFlow 使用本地占位令牌，由[适配器](../amdflow/ordered-tools.mjs)处理工具参数顺序，LoRA 的密钥只用于 LoRA 服务。
 
 ```bash
 python3 -B qwenpi.py configure --fastflow-port 8089
@@ -58,18 +63,22 @@ python3 -B qwenpi.py check --backend fastflow
 python3 -B qwenpi.py ask --backend fastflow --read-only '查看任务中心已有结果，哪些有父任务？'
 ```
 
-网页 [Pi Web](http://127.0.0.1:17861/) 可选择推理后端和模式。GeoNeMo 模式只用明确列出的 MCP 和发现能力。自由对话禁用工具。代码草稿模式只能编辑会话内的草稿。`ask` 是一次独立命令，多轮复核请在同一网页会话中进行。
+### 在网页上继续对话
 
-## 从调用到证据
+`ask` 每次开启一个独立会话。若要追问前一次的结果，启动 `python3 -B appctl.py start api console pi` 后打开 [Pi Web](http://127.0.0.1:17861/)，在同一会话中选择后端和 GeoNeMo 模式。自由对话模式会停用工具，代码草稿模式只允许编辑会话里的草稿。
 
-1. 先确认证据属于哪里。整景用产品记录号，五期位置用 `r行号_c列号`，基准样本用集合、版本和样本号。`sample_profile` 仅用于 `pastis` 与 `cloudsen` 的同址时序。单次洪水推理的输入从 `earth_result` 或 `task_list` 查询。
-2. 选择可以处理这些输入的工具。比如 DINOv3 排名用 `ep_…:1` 引用第一名，质量筛选的整组选集用返回的任务号。下游调用不重新拼样本列表。掩膜作为特征区域时必须满足同一位置等检查。
-3. 等待已有任务时沿用 `run_id`。同一轮相同扩展提交会复用回执。Maritime 新检测需明确请求，读取或制图不隐式触发重算。长任务可以稍后追问。若出现失败，检查 `status` 和错误字段，避免把已接收当成成功。
-4. 在 [任务中心](http://127.0.0.1:13102/tasks) 核对输入、`parents`、模型、参数、统计量和预览。需要追问时启用网页只读开关或 `--read-only`。工具表会缩减，执行入口再次拒绝越权调用。自然语言也识别部分只读表述，强制约束优先使用显式开关。
+要修改默认端口，给 `configure` 传入 `--lora-port`、`--vision-port` 或 `--fastflow-port`，再重启相关进程。
 
-只读约束限制新任务、检测、取消和报告执行。检索仍可能消耗算力，网页仍可能保存对话与展示缓存。这是单机操作保护，不能用来隔离互不信任的用户。详见[使用边界](../SECURITY.md)。
+## 复用与核对结果
 
-## 验收
+1. **找到输入。** 整景用产品记录号，五期切片用 `r行号_c列号`，基准样本用集合、版本和样本号。`sample_profile` 可查 `pastis` 和 `cloudsen` 的同址时序。查一次洪水推理的实际输入，用 `earth_result` 或 `task_list`。
+2. **传递任务号。** 复用整组选集时传质量任务的完整编号。只取 DINOv3 第一名时，在检索任务号后加 `:1`。把掩膜用作特征提取区域时，服务会检查位置是否一致。
+3. **查看进度。** 沿用 `run_id` 查询 `status` 和错误信息。同一轮重复提交相同扩展任务会复用回执。Maritime 只在明确要求新检测时运行检测器，读取结果和制图都可复用已有检测。
+4. **核对结果。** 打开[任务中心](http://127.0.0.1:13102/tasks)，确认任务成功后，查看输入、父任务、参数、统计量和预览。只想查看已有结果时，打开网页的只读开关，或在命令行加 `--read-only`。
+
+只读模式会隐藏并拦截提交任务、新建检测、取消和生成报告等操作。检索仍消耗算力，网页仍会保存会话和展示缓存。部署时请遵循[单机访问建议](../SECURITY.md)。
+
+## 检查工具和多轮对话
 
 ```bash
 bash scripts/check.sh bridge
@@ -77,6 +86,13 @@ bash scripts/check.sh pi --backend lora
 bash scripts/check.sh pi --backend fastflow
 ```
 
-`bridge` 检查正常与只读工具和 Skill 表。增加 `--record s2-20261024 --record s1-20261020` 可检查已完成的整景记录。`pi` 会创建真实任务，需要 Pi Web、扩展 Console、扩展 API、对应模型及 `floodplus`。测试只给出两条自然语言请求，再从任务中心核对模型的决定。[测试源码](../tests/pi_roundtrip.py)不向模型预填工具调用。
+`bridge` 核对完整模式和只读模式下的工具及 Skill 清单。已有两景检测报告时，追加 `--record s2-20261024 --record s1-20261020`，还能检查结果读取与展示。
 
-若需单独观测两套推理服务，准备好二者后可运行 `python3 -B -m amdflow.bench --cases short --runs 1 --label smoke` 和 `python3 -B -m amdflow.cache --cases follow --effort off -n 12 --label smoke-cache`。测试期间其他作业会影响结果，不宜用一次耗时排名。
+`pi` 会创建任务。先启动 Pi Web、扩展 Console、扩展 API 和相应的语言模型，并准备 `floodplus`。[联测脚本](../tests/pi_roundtrip.py)向模型发出两条自然语言请求，再从任务中心核对实际调用和只读追问。只运行你已配置的后端即可。
+
+两套服务都就绪后，可用相同输入测试短请求和多轮缓存。比较时保持其他负载一致，并重复测量。
+
+```bash
+python3 -B -m amdflow.bench --cases short --runs 1 --label smoke
+python3 -B -m amdflow.cache --cases follow --effort off -n 12 --label smoke-cache
+```

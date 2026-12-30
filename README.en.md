@@ -1,54 +1,64 @@
 # GeoNeMo Extensions & Apps
 
-[中文](README.md) · [Architecture](docs/architecture.md) · [Setup](docs/setup.md) · [Data](docs/data.md) · [Pi and MCP](docs/agent.md) · [Examples](examples/README.md) · [Validation](docs/validation.md)
+[中文](README.md) · [Setup](docs/setup.md) · [Architecture](docs/architecture.md) · [Example tasks](examples/README.md) · [Results](docs/validation.md)
 
-A community extension for a local GeoNeMo workstation. Pair a user question with real imagery, let Pi choose compatible tools, then inspect the inputs, parent jobs and results in a dedicated task center. Detailed documentation and example conversations are in Chinese.
+Add five Earth observation models, a sample library and a task center to [GeoNeMo AMD CPU](https://github.com/swooshzq1012/geonemo-amd-cpu). Submit a job through the API or ask Pi to choose the tools. Open the job in the task center to inspect the source images, parameters, parent jobs and outputs.
 
-## Two repositories on one host
+Try [comparing two water masks](examples/README.md#3-用同一组选集比较光学与雷达). Ask Pi to select three low-cloud Sentinel-2 images with matching Sentinel-1 observations, then compare NDWI with a radar threshold. Both jobs link back to the selection so you can check which images contributed to each score.
 
-The companion project `geonemo-amd-cpu` supplies the pinned [NVIDIA GeoNeMo source](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81/), CPU and service environments, five Sentinel-2 acquisitions, Clay retrieval, platform Catalog, GKB, read-only HTTP MCP and optional Maritime execution. Tested against platform commit `003e3707ebce7547dd80711d11aba3eb58dedb4d`.
+## Run a segmentation job
 
-This repository supplies the extension API, MCP adapters, seven additional Skills, a sample registry, Pi Web, a separately built Console and downstream analyses. Both checkouts need access to the same machine. The extension reads selected local files and uses platform APIs. It does not need platform database credentials. The platform can run independently.
+First [set up the CPU platform](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/main/docs/setup.md) on the same Linux machine. Run the full five-scene example and verify it with `python3 -B geoctl.py verify --full`. The extension uses the platform's Python environments, pinned GeoNeMo checkout and image files alongside its REST and MCP services.
 
-| Goal | Implementation |
-|---|---|
-| Retrieve 128 × 128 chips | DINOv3 SAT-493M, RemoteCLIP text and image search, optional local visual review |
-| Segment a target | SAM 2.1 prompts and SAM 3 concepts or boxes |
-| Compare multispectral or temporal features | OlmoEarth 1.3 Base, optional 1.2 Nano, TESSERA v2 Nano |
-| Build reusable sample selections | Six versioned subsets, quality filters, Sentinel-1 and Sentinel-2 series, fixed evaluation splits |
-| Review results | Parent jobs, overlays, metrics, vessel reports, change analysis, EO/SAR overlap and water-level anomalies |
-
-## Quick start
-
-Only Bash, Python 3.12 and Git are needed for source checks in a clean checkout or source archive.
+Start in the parent directory of `geonemo-amd-cpu`. For a source-only check, stop after `source`. The remaining steps install the MCP client, SAM 2.1 dependencies and the extended Console. Pi and the language model are optional.
 
 ```bash
+git clone https://github.com/swooshzq1012/geonemo-extensions-apps.git
+cd geonemo-extensions-apps
 bash scripts/check.sh basic
 bash scripts/check.sh source
-python3 -B appctl.py links
-```
-
-For a live test, finish the CPU platform setup with the full five-date dataset and running services first. Use the following commands from this repository on Ubuntu x86-64 with a systemd user session. Read the [third-party notes](THIRD_PARTY.md) before downloading dependencies or models.
-
-```bash
 python3 -B appctl.py connect ../geonemo-amd-cpu
 python3 -B appctl.py doctor
 bash scripts/bootstrap.sh agent sam console
 python3 -B appctl.py stage
 python3 -B appctl.py fetch sam
 python3 -B appctl.py start api console
+```
+
+The following request selects one harbor patch from October 4, 2026. The `island_box` prompt derives a bounding box from the spectral bands and passes it to SAM.
+
+```bash
 curl --fail --silent --show-error \
   -H 'Content-Type: application/json' -H 'X-Earth-Client: api' \
   -d '{"target":"r6528_c9344","prompt":"island_box","dates":["2026-10-04"]}' \
   http://127.0.0.1:18103/v1/earth-packs/sam/runs
 ```
 
-Look up the returned `id` in the [task center](http://127.0.0.1:13102/tasks). Use `python3 -B appctl.py stop` to stop the extension services. The upstream Console remains separate. Additional installation groups, model access and data requirements are described in [setup](docs/setup.md). Only import SAM 3 from an authorized local snapshot.
+Look up the returned `id` in the [task center](http://127.0.0.1:13102/tasks). When the job reaches `succeeded`, compare the source image and the mask. Omit `dates` to process all five acquisitions. Run `python3 -B appctl.py stop` to stop the extension services.
 
-Pi, language models and the vision endpoint are optional. The Pi bridge exposes scoped tools. In read-only mode it cannot submit jobs, initiate detections or cancel them. Use the explicit read-only switch when reviewing prior jobs. See [Pi configuration](docs/agent.md). The commands `publish` and `examples --prepare` write to the companion platform. New Maritime detections run in the companion platform.
+## Choose a model
 
-## Validation and limits
+| Goal | Pack | Output |
+|---|---|---|
+| Retrieve similar scenes | DINOv3 SAT-493M | Ranked patches with dates and coordinates |
+| Compare an outline across dates | SAM 2.1 Hiera Tiny | Masks, areas and boundaries |
+| Segment by concept or box | SAM 3 | Instances and masks. Import an [authorized snapshot](docs/setup.md#sam-3) first |
+| Compare multispectral features across a region | OlmoEarth 1.3 Base or 1.2 Nano | Per-date features, valid pixels and similarity maps. Base also supports joint encoding |
+| Search across five optical acquisitions | TESSERA v2 Nano | One joint feature map and a similarity heatmap |
 
-Replayed on a Ryzen AI Max+ 395 with 128 GB unified memory. GeoNeMo inference ran on the CPU. Separate loopback services used the Radeon 8060S for Qwen. Tests covered 910 chips, 546 samples across six subsets, both vessel detectors, two-turn Pi requests and browser rendering. [Aggregate results](validation/ryzen-ai-max-395.json) include weak baselines and a false-positive SAM 3 water mask. These checks do not establish general model accuracy or representative throughput. The local pixel store is an offline experiment.
+RemoteCLIP handles text queries such as “harbor” or “island”. For full-scene vessel candidates, use the CPU platform's Maritime detector. The task center can show candidates on both optical and radar imagery.
 
-Source only. Datasets, trained weights, application builds, model servers, credentials and user conversations are excluded. Original code is under [MIT](LICENSE). Third-party components retain their own terms. See [NOTICE](NOTICE), [security scope](SECURITY.md) and [contributing](CONTRIBUTING.md).
+## Explore the data and tools
+
+- The [data guide](docs/data.md) covers 546 samples from six benchmark subsets, reusable selections and custom RGB collections.
+- The [Pi and MCP guide](docs/agent.md) describes how to connect a local Qwen service and review past work in read-only mode.
+- [Examples](examples/README.md) include image matching, change detection and tide analysis. [Offline experiments](docs/experiments.md) cover pixel features and spatial indexing.
+- [Measurements](validation/ryzen-ai-max-395.json) include negative results. In one labeled image with no water, SAM 3 marked 258,825 of 262,144 pixels as water.
+
+The extension builds a separate Console. The commands `publish` and `examples --prepare` register data in the CPU platform. See [storage and writes](docs/architecture.md#数据写入位置). Detailed guides and the example conversations are in Chinese.
+
+## Help and license
+
+Open an [issue](https://github.com/swooshzq1012/geonemo-extensions-apps/issues) with the model, command, job state and a redacted error message. See [contributing](CONTRIBUTING.md) and [security](SECURITY.md).
+
+Original contributions use [MIT](LICENSE). Obtain models, datasets and inference services separately. See [NOTICE](NOTICE) and [third-party sources](THIRD_PARTY.md).

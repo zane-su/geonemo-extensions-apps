@@ -1,93 +1,133 @@
-# 第一仓和第二仓之间的约定
+# 扩展服务如何连接 GeoNeMo
 
 [返回首页](../README.md) · [部署步骤](setup.md) · [数据与质量](data.md) · [Agent 接口](agent.md)
 
-## 先分清三种来源
+[GeoNeMo AMD CPU](https://github.com/swooshzq1012/geonemo-amd-cpu) 管理影像目录、Clay 检索、地理知识库（GKB）和 Maritime 检测。扩展项目运行独立的 API 和 Console，负责样本版本、五个模型、Pi 接入和任务展示。
 
-| 责任 | 可核对的实现 | 本项目怎样使用 |
+两个项目安装在同一台机器上。API 传递查询与任务状态，本地文件提供模型运行环境和原始像元。因而只连接一个远程 REST 地址，无法运行这里的多光谱推理。
+
+```mermaid
+flowchart TB
+  subgraph Ext["GeoNeMo Extensions & Apps"]
+    Pi["Pi Web 或 CLI"] --> Agent["Pi Agent 和 Skill"]
+    Agent --> Tools["扩展 MCP · stdio"]
+    Tools --> API["扩展 API · 18103"]
+    API --> Jobs["模型与样本任务"]
+    Samples["样本库与质控"] --> Jobs
+    Jobs --> Files["任务记录、影像与特征"]
+    Tools --> Reports["图文检索、专题分析与船舶报告"]
+    UI["扩展 Console · 13102"] --> API
+    UI --> Files
+    UI --> Reports
+  end
+  subgraph Core["GeoNeMo AMD CPU"]
+    Reads["只读 MCP · 18202"] --> REST["Toolkit REST · 18102"]
+    Maritime["Maritime MCP · stdio"] --> REST
+    REST --> Services["Catalog、Clay 检索、GKB 与检测器"]
+    Local["切片、SAFE 与 Python 环境"]
+  end
+  Agent --> Reads
+  Tools --> Maritime
+  Reports --> Reads
+  Reports --> REST
+  UI --> REST
+  Samples -. "按需登记预览" .-> REST
+  Local --> Jobs
+```
+
+## 代码来自哪里
+
+| 来源 | 负责内容 |
+|---|---|
+| [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81) | 按上游[架构](https://github.com/NVIDIA/GeoNeMo/blob/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81/docs/architecture/index.md)复用 Part 注册机制、SDK、Skill、MCP、参考 Console、示例脚本和 [Maritime](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81/packs/maritime) 报告渲染器 |
+| [基础平台 `003e370`](https://github.com/swooshzq1012/geonemo-amd-cpu/tree/003e3707ebce7547dd80711d11aba3eb58dedb4d) | 测试时使用的 CPU 平台版本。提供五景切片、Clay 向量、Milvus、PostgreSQL、Catalog、GKB 和可选的 S1/S2 整景检测 |
+| 扩展项目 | [连接与取数](../geoext/platform.py)、[推理队列](../geoext/service.py)、[样本和质控](../geoext/samples/)、[Pi 适配器](../geoext/pilink/)、[任务页面](../geoext/console/)，以及下表中的模型 |
+
+`CORE` 表示基础平台根目录，默认是 `../geonemo-amd-cpu`。`appctl.py connect` 将路径保存到 `local/platform.json`。加载时会检查上游 NVIDIA 提交和已跟踪文件的改动。查看五个模型的注册情况，请访问扩展 API 的 `/v1/discovery`。
+
+| 接口或目录 | 谁使用 | 传递什么 |
 |---|---|---|
-| NVIDIA GeoNeMo | [固定源码](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81)、[架构](https://github.com/NVIDIA/GeoNeMo/blob/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81/docs/architecture/index.md)、[Maritime](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81/packs/maritime) | 沿用 Part 注册约定、SDK、服务契约、Skill、MCP 和参考 Console。官方案例脚本和船舶报告渲染器从第一仓的上游检出读取 |
-| 第一仓 `geonemo-amd-cpu` | 本次验证基线 `003e3707ebce7547dd80711d11aba3eb58dedb4d`。检查其 `geoctl.py`、`maritimectl.py`、`geo/` 和 `docs/architecture.md` | 提供五景生产与 Clay 检索、Milvus CPU、PostgreSQL 服务、Catalog、GKB、原生 MCP、可选 S1/S2 检测和依赖环境 |
-| 第二仓 `geonemo-extensions-apps` | [连接与取数](../geoext/platform.py)、[服务](../geoext/service.py)、[数据](../geoext/samples/)、[Pi](../geoext/pilink/)、[视图](../geoext/console/) | 新增 5 个模型 Pack、单机执行队列、版本化样本与质控、图文检索、分析报告、Agent 接入与任务中心 |
-
-早期本机部署把应用和 CPU 平台放在同一工作区。拆分后仍使用官方注册接口，扩展路由由独立进程承载。这样升级或停用扩展时，第一仓的 API 注册表、默认 HTTP MCP 范围和原版 Console 都保持原样。扩展 API 有自己的发现入口，第一仓的 `/v1/discovery` 不会自动列出这 5 个实验 Pack。
-
-## 传入哪些内容
-
-| 连接 | 方向 | 传递的内容 |
-|---|---|---|
-| `127.0.0.1:18102/v1` | 扩展 → 第一仓 REST | 官方 Catalog 与媒体读写、船舶运行状态和结果、按任务关联已有 GKB 记录 |
-| `127.0.0.1:18202/mcp` | Pi 的 `core` 和本地工具 → 第一仓 | 范围限定的 8 个只读工具。五景 Clay 语料 `s2-sample-amd` 与合成目录 `preview-imagery` 分开 |
-| `maritimectl.py mcp` | Pi 的船舶桥 → 第一仓 stdio | 仅 `maritime-amd` 集合的目录、检测、状态、结果、报告及受限取消。需要先启用 Maritime |
-| `CORE/geonemo` | 第一仓 → 第二仓 | 固定版本的上游源码、已准备的 Skill、Console 原始文件和案例脚本 |
-| `CORE/local/geo` | 第一仓 → 第二仓 | CPU 和服务解释器、uv、五景切片及预览、基础 SAFE、选配完整产品、平台检测回执 |
-| `127.0.0.1:18103/v1` | 扩展 MCP 和扩展 Console → 第二仓 | 模型发现、样本访问、提交、状态、帧与文件。扩展应用不需要平台数据库密码 |
-| `127.0.0.1:13102` 和 `127.0.0.1:17861` | 浏览器 → 扩展 Console 和 Pi Web | 任务与数据浏览、对话、图集和专题报告。第一仓原版 Console 仍可在 `13101` 独立运行 |
-
-`CORE` 表示第一仓根目录。默认是第二仓同级的 `geonemo-amd-cpu`。路径配置只写在本仓忽略的 `local/platform.json`。当前适配需要同一台 Linux 主机上的两个独立目录，连接远端 REST 地址不足以替代本地依赖。代码核验 NVIDIA Git 提交及已跟踪文件差异，第一仓提交号是复现基线。
+| `127.0.0.1:18102/v1` | 扩展服务、任务中心 | 目录与媒体、检测状态和结果、已有 GKB 记录 |
+| `127.0.0.1:18202/mcp` | Pi 的 `core` 连接与本地工具 | 八个只读工具。五景语料为 `s2-sample-amd`，开发样例目录为 `preview-imagery` |
+| `maritimectl.py mcp` | Pi 的船舶工具 | 针对 `maritime-amd` 集合的产品、检测、状态、结果、报告和受限取消操作 |
+| `CORE/geonemo` | 扩展安装器和案例程序 | 已检出的上游源码、Skill、Console 及案例脚本 |
+| `CORE/local/geo` | 模型与报告程序 | CPU 与服务解释器、uv、切片、预览、完整产品和检测记录 |
+| `127.0.0.1:18103/v1` | 扩展 MCP、扩展 Console | 发现模型、检索样本、提交任务、读取状态与文件 |
+| `127.0.0.1:13102` 和 `127.0.0.1:17861` | 本机浏览器 | 扩展 Console 和 Pi Web。基础平台的原版 Console 使用 `13101` |
 
 ## 模型如何接入
 
-每个 [`*_part.py`](../geoext/lab/) 实现 `register(registry)`。[`registration.py`](../geoext/earth/registration.py) 声明模块。[`service.py`](../geoext/service.py) 调用官方 `load_parts(..., strict=True)`，只挂载本仓提供的路由和能力。五个模型共用参数校验、任务目录、结果文件检查和一个公共路由。公共路由提供样本与任务接口，不计入模型数。独立管理命令通过 [`parts.yaml`](../geoext/lab/parts.yaml) 注册在官方 CLI 的 `lab` 命令组。
+每个 [`*_part.py`](../geoext/lab/) 实现一次 `register(registry)`。[`registration.py`](../geoext/earth/registration.py) 列出模型模块，[`service.py`](../geoext/service.py) 用上游 `load_parts(..., strict=True)` 加载它们。五个模型共用参数校验、作业目录和文件检查，样本及任务查询走公共路由。独立 CLI 通过 [`parts.yaml`](../geoext/lab/parts.yaml) 把模型命令注册到 `lab` 组。
 
-| Pack | 输入与推理实现 | 下游怎样使用 |
+| Pack | 输入与计算 | 如何复用结果 |
 |---|---|---|
-| [SAM 2.1](../geoext/lab/sam_part.py) | [Hiera Tiny](../geoext/lab/segment.py) 对 RGB 接收像素框、自动生成的岛屿框或上游掩膜包围框 | 逐期掩膜、面积和矢量轮廓。可将任务号用作特征区域 |
-| [SAM 3](../geoext/lab/sam3_part.py) | [概念和框提示](../geoext/lab/sam3.py) 分走不同加载路径，保留空掩膜与实例分数 | 五景可限定日期。基准样本用 `sample_segment` 复核目标，禁用真值框作提示 |
-| [DINOv3](../geoext/lab/dinov3_part.py) | [SAT-493M 图库](../geoext/lab/harbor.py) 保存 910 条 1024 维 RGB 向量和行序。查询时重编码参考图 | 同址跨期或跨位置检索。命中用 `ep_…:排名` 传给下游，显式指定日期 |
-| [OlmoEarth](../geoext/lab/olmoearth_part.py) | [多光谱读取](../geoext/lab/chip.py) 和 [编码](../geoext/lab/encoders.py)。1.3 Base 支持逐期、五期联合，1.2 Nano 提供较粗网格对照 | 128 维特征、有效掩膜、相对查询区域的余弦热图。1.3 输出 10 米网格，Nano 采用 40 米网格 |
-| [TESSERA](../geoext/lab/tessera_part.py) | 同址五期 Sentinel-2，固定版本的 v2 Nano 光学编码器 | 10 米网格上的 128 维五期联合特征。使用区域并集复核，不给出逐期变化量 |
+| [SAM 2.1](../geoext/lab/sam_part.py) | [Hiera Tiny](../geoext/lab/segment.py) 读取 RGB 和像素框。框可由光谱规则生成，也可取自上一步的掩膜 | 按日期输出掩膜、面积和矢量轮廓。用任务号指定下一步提取特征的区域 |
+| [SAM 3](../geoext/lab/sam3_part.py) | 按[概念和框提示](../geoext/lab/sam3.py)选择推理方式，可限定日期。保留空掩膜和实例分数 | 基准样本通过 `sample_segment` 调用，标注框只用于评估 |
+| [DINOv3](../geoext/lab/dinov3_part.py) | [SAT-493M 图库](../geoext/lab/harbor.py) 保存 910 条 1,024 维向量及对应切片。查询时重新编码参考图 | 同址跨期或跨地点排序，用 `ep_…:排名` 引用命中位置，另传观测日期 |
+| [OlmoEarth](../geoext/lab/olmoearth_part.py) | [多光谱读取](../geoext/lab/chip.py)和[编码](../geoext/lab/encoders.py)。1.3 Base 按 10 米网格逐期或联合编码，1.2 Nano 使用 40 米网格 | 输出 128 维特征、有效掩膜和相对查询区域的余弦相似度图 |
+| [TESSERA](../geoext/lab/tessera_part.py) | v2 Nano 融合同址五期 Sentinel-2 光学数据 | 在 10 米网格上输出一组 128 维联合特征，用区域并集查询。保留逐期信息的任务可选 OlmoEarth |
 
-RemoteCLIP 是[场景检索能力](../geoext/scene/)和样本排序器。先通过核心 MCP 的 `retrieval_list_corpora` 与分页 `retrieval_list_artifacts` 核实 910 个条目，以日期、行列、原产品、像素尺度和中心经纬度逐项对齐，再在第二仓对 512 维特征做 NumPy 精确余弦排序。图文规划与候选判读使用另行配置的视觉服务。拆仓版不向第一仓导入第二个向量语料。Clay 和 DINOv3 即使维度相等，也不能直接比较分数或拼成同一图库。
+**按描述找图**　[RemoteCLIP](../geoext/scene/) 通过 `retrieval_list_corpora` 和 `retrieval_list_artifacts` 核对 910 张切片的日期、行列、原产品、像元尺度和中心位置。在本机用 NumPy 对 512 维向量做精确余弦排序，再由视觉服务复核候选。Clay、DINOv3 和 RemoteCLIP 分别建库。跨模型比较时使用排名或检索指标。
 
-Maritime 仍由第一仓执行。第二仓的[桥接代码](../geoext/pilink/maritime.py)核实传感器、目录和来源摘要，调用官方工具，核对分页结果与 CPU Worker 输出，调用[官方渲染器](../geoext/maritime/render.py)生成报告，再按同一坐标范围导出[港区叠图与候选表](../geoext/maritime/export.py)。查到一张切片时，可以据日期和产品回到整景，船舶计数来自整景结果及空间过滤。
+**从切片查看整景船舶**　用日期和产品名找到原景。[Maritime 适配器](../geoext/pilink/maritime.py)核对传感器与来源，通过基础平台发起检测或读取现有结果，核对分页与 CPU 作业输出。[官方渲染器](../geoext/maritime/render.py)生成报告，扩展程序按统一的港区范围导出[港区叠图与候选表](../geoext/maritime/export.py)。港区计数取自整景候选的坐标。
 
-## 如何从问题追到图像
+## 两种水体方法如何共用选集
+
+用户想比较光学和雷达水体掩膜时，Pi 可以先保存一个有版本的低云选集，再将同一任务号交给两种方法。选择哪种模型、是否继续计算，由 Pi 根据问题和每次调用结果决定。
 
 ```mermaid
 sequenceDiagram
-  participant U as 使用者
-  participant P as Pi Agent
+  participant P as Pi
   participant M as 扩展 MCP
   participant E as 扩展 API
-  participant W as CPU Worker
+  participant W as CPU 执行进程
   participant C as 任务中心
-  U->>P: 比较同一批低云样本上的水体结果
-  P->>M: 查集合、版本和可用方法
-  M->>E: 读取样本目录
-  E-->>P: 返回传感器、质量字段、划分
-  P->>M: 按条件筛选
-  M->>E: 提交 sample_quality
-  E->>W: 固定数据版本和入选样本
-  W-->>P: 返回筛选任务号与选集
-  loop 针对选定的每种方法
-    P->>M: target 引用同一筛选任务号
-    M->>E: 提交 sample_water
-    E->>W: 校验父任务、数据版本与输入
-    W-->>P: 返回子任务、统计和预览
+  P->>M: 查询集合、质量字段和可用方法
+  M->>E: sample_catalog
+  E-->>M: 传感器、版本和数据划分
+  M-->>P: 可用筛选条件
+  P->>M: sample_quality
+  M->>E: 提交筛选条件
+  E->>W: 固定版本后选图
+  W-->>E: 入选样本与质量图
+  E-->>M: 筛选任务号
+  M-->>P: 可复用的选集
+  loop NDWI 与 VV 分别计算
+    P->>M: sample_water 引用同一任务号
+    M->>E: 核对父任务、版本和输入
+    E->>W: 执行水体提取
+    W-->>E: 保存掩膜与统计
+    E-->>M: 子任务与评估结果
+    M-->>P: 工具结果
   end
-  C->>E: 查询任务、来源、父关系和文件
-  C-->>U: 展示原图、质量、掩膜和可评估指标
+  C->>E: 读取任务和关联文件
+  E-->>C: 原图、质量图、掩膜和指标
 ```
-
-图中是一条可以复核的调用实例。工具层每次只执行一个操作。模型可以只检索、改变参数、选别的模型或结束。只读限制、任务依赖与输入范围通过代码检查，不能仅靠系统提示词。指定案例的内部算法以及验收脚本有确定步骤。
 
 ## 任务中心如何聚合
 
-- [扩展服务](../geoext/earth/api.py) 在本仓 `local/geo/lab/runs/ep_…/` 写入 `task.json`、输入参数、`result.json`、结果帧与数据。单机队列最多同时接纳 10 项，由一个执行线程依次启动隔离 CPU 进程。单项超时 1200 秒。进程中断后查阅未完任务会标记失败。
-- [扩展 Console](../geoext/console_build.py) 在临时副本中叠加页面，使用官方锁文件构建。[`/tasks/feed`](../geoext/console/tasks/feed/route.ts) 汇总扩展任务、[船舶任务](../geoext/console/tasks/ships.ts)及[案例回执](../geoext/console/tasks/cases.ts)。`skipped` 表示读取异常，`gkbComplete` 提示 GKB 关联是否完整。
-- `ep_…` 是扩展任务号，`eg_…` 是调用批次，Maritime 沿用 UUID，案例按时间批次与分析类型定位。`batch` 表示相关调用，`parents` 才表示输入依赖。`/tasks?run=<ID>` 可直达单项，`/tasks/samples` 提供样本预览和时序浏览。
-- [GKB 关联](../geoext/console/tasks/services.ts)按已有记录中精确匹配的任务号建立。临时视图、报告和 MCP 返回都不会自动写入 GKB。图文检索在 Pi 对话与图集呈现，独立 `lab`、年度产品和离线缓存实验不会自动进入任务列表。
+[扩展服务](../geoext/earth/api.py) 在 `local/geo/lab/runs/ep_…/` 保存 `task.json`、`result.json` 和结果文件。单机队列最多接纳 10 项，依次启动 CPU 子进程。每项超时为 1,200 秒。如果执行进程中断，下一次查看未完成任务时会显示失败状态。
 
-## 写入边界
+[扩展 Console](../geoext/console_build.py) 从上游副本构建。[`/tasks/feed`](../geoext/console/tasks/feed/route.ts) 汇总扩展任务、[船舶任务](../geoext/console/tasks/ships.ts)和[专题分析](../geoext/console/tasks/cases.ts)。`skipped` 提示有记录读取失败，`gkbComplete` 标记[GKB 关联](../geoext/console/tasks/services.ts)是否完整。只有任务号准确匹配的已有记录才会显示在 GKB 关联中。
 
-| 操作 | 持久写入 |
+| 标识 | 说明 |
 |---|---|
-| `connect`、`bootstrap.sh`、`stage`、`fetch`、`ingest`、`gallery`、`scene` | 第二仓 `local/`，从第一仓读取运行环境与需要的数据。已发布切片不同会中止 |
-| `appctl.py publish` | 第一仓 `local/geo/data/media/bench-…` 内的 PNG，与官方 Catalog 中的元数据。第二仓保留原始数组及登记回执 |
-| `appctl.py examples --prepare` | 第二仓保存窗口与潮位数据，第一仓媒体根增加示例影像，Catalog 新增 `amd-examples-v1`。只读查询通过临时、仅限这个集合的 stdio MCP |
-| 请求实际检测 | 第一仓的 Maritime 控制器、CPU 作业、检测结果与运行状态。Pi 侧只保存关联信息，图件及导出在第二仓 |
-| 运行实验 Pack 或基准任务 | 第二仓的任务、图层、选集和结果。Pi Web 对话、配置与工作目录也在第二仓 `local/` |
-| `pixels`、`coverage`、`maritime` | 第二仓的离线结果与报告。像元缓存使用独立 SQLite 和 Zarr，不修改平台数据库结构 |
+| `ep_…` | 扩展任务号。`/tasks?run=<ID>` 可直达详情 |
+| `eg_…` 或 `batch` | 同一批调用。判断数据依赖要看 `parents` |
+| UUID | Maritime 的检测任务号 |
+| 时间批次与分析类型 | 变化、匹配和潮位分析的报告索引 |
 
-第一仓的系统服务、默认权限、上游源码以及模型服务的启停都由各自的管理入口负责。扩展仓的 `stop` 仅停止本目录创建的扩展服务。
+样本预览和时序位于 `/tasks/samples`，图文检索结果显示在 Pi 对话与图集。独立 `lab` 命令、年度产品和像元缓存保存为本地实验文件。
+
+## 数据写入位置
+
+| 操作 | 写入内容 |
+|---|---|
+| `connect`、`bootstrap.sh`、`stage`、`fetch`、`ingest`、`gallery`、`scene` | 扩展目录的 `local/`。如果已有切片与基础平台的内容不同，`stage` 会停止 |
+| `appctl.py publish` | 基础平台的 `local/geo/data/media/bench-…` 保存 PNG，Catalog 保存元数据。原始数组和登记回执留在扩展目录 |
+| `appctl.py examples --prepare` | 案例窗口和潮位数据写入扩展目录，基础平台媒体目录增加示例图像，Catalog 增加 `amd-examples-v1` |
+| Maritime 检测 | 基础平台保存检测作业、状态与候选。扩展目录保存关联信息和图件 |
+| 模型、样本和 Pi | 扩展目录保存输入、图层、选集、结果、会话和配置 |
+| `pixels`、`coverage`、`maritime` | 实验摘要与报告写入扩展目录。像元缓存使用 SQLite 和 Zarr |
+
+`appctl.py stop` 只停止本目录启动的扩展服务。基础平台和语言模型各自管理启停。
