@@ -1,6 +1,6 @@
 # 比较模型与复用像元特征
 
-[首页](../README.md) · [安装步骤](setup.md) · [模型与注册](architecture.md) · [实测结果](validation.md)
+[首页](../README.zh-CN.md) · [安装步骤](setup.md) · [模型与注册](architecture.md) · [实测结果](validation.md)
 
 `appctl.py lab` 在 GeoNeMo CLI 中运行单个模型。已有任务结果时，用 `pixels` 建立像元索引，`compare-olmo` 比较两个版本的 OlmoEarth，或用 `coverage` 评估切片检索能覆盖多少船舶候选。任务中心显示在线推理过程，离线分析结果写入扩展目录。
 

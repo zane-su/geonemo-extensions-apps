@@ -1,27 +1,32 @@
 # GeoNeMo Extensions & Apps
 
-[English](README.en.md) · [快速开始](#快速开始) · [Pi Agent](#用-pi-agent-分析影像) · [Pack 结果](#其他四个-pack-的结果) · [安装指南](docs/setup.md) · [架构](docs/architecture.md) · [示例](examples/README.md) · [测试结果](docs/validation.md)
+**English** | [简体中文](README.zh-CN.md)
 
-本项目为 [GeoNeMo AMD CPU](https://github.com/swooshzq1012/geonemo-amd-cpu) 增加五个遥感模型包（Pack）、样本库和可视化任务中心。你可以直接调用 REST API，也可以用自然语言描述任务，让 Pi Agent 通过 MCP 选择和调用模型。
+Analyze satellite imagery locally with [GeoNeMo AMD CPU](https://github.com/zane-su/geonemo-amd-cpu). Use Pi Agent and MCP to run five Earth observation models and compare results in the task center.
 
-## 同一座小岛的五次观测
+The sample library lets you filter images by cloud cover and label availability. You can also submit jobs directly through the REST API without a language model.
 
-2026 年 10 月，Sentinel-2 五次拍到长滩港附近的这座小岛。我们用 SAM 2.1 在同一位置（`r6528_c9344`）逐期勾出小岛的轮廓。10 月 19 日的掩膜最大，覆盖 533 个像元，按 10 米分辨率估算约为 **5.33 公顷**。
+[Quick start](#quick-start) · [Pi Agent](#using-pi-agent) · [Model results](#results-from-four-more-models) · [Models and data](#models-and-data)<br>
+Guides in Chinese · [Installation](docs/setup.md) · [Architecture](docs/architecture.md) · [Examples](examples/README.md) · [Test results](docs/validation.md)
 
-![任务中心选中了 SAM 2.1 分割任务，右侧并排显示 10 月 19 日的原图和小岛掩膜，下方是五期结果](docs/screenshots/task-center-sam-zh.png)
+## One island, five dates
 
-*任务中心把原图和分割结果并排显示。绿色是掩膜，黄线是边界。底部可切换日期，「关联任务」可打开沿用这组掩膜的 OlmoEarth 和 TESSERA 结果。*
+We used SAM 2.1 to outline an island near the Port of Long Beach in five Sentinel-2 observations of patch `r6528_c9344`. The largest mask, on October 19, 2026, covered 533 pixels. At 10 m × 10 m per pixel, that corresponds to **5.33 hectares**.
 
-## 快速开始
+![Task center showing the October 19 image and SAM 2.1 island mask side by side, with all five dates below](docs/screenshots/task-center-sam-en.png)
 
-扩展仓 `v0.1.0` 与 [GeoNeMo AMD CPU v0.1.0](https://github.com/swooshzq1012/geonemo-amd-cpu/tree/v0.1.0) 配套使用。两者固定在 [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81)。
+*The task center shows the original image beside the mask in green with a yellow outline. Use the date strip to switch observations or open the related OlmoEarth and TESSERA jobs that used these masks.*
 
-扩展服务直接使用基础平台的 Python 环境和影像文件。请先在同一台 Linux 主机上[安装基础平台](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md)，完成五景影像处理，确认 `python3 -B geoctl.py verify --full` 通过。
+## Quick start
 
-在 `geonemo-amd-cpu` 的上级目录安装 SAM 2.1、MCP 客户端和任务中心。此时无需语言模型。
+Use [GeoNeMo AMD CPU v0.1.0](https://github.com/zane-su/geonemo-amd-cpu/tree/v0.1.0) with this extension release (`v0.1.0`). Both use [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81).
+
+[Install the CPU platform](https://github.com/zane-su/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md) on the same Linux host, process the five sample scenes and run `python3 -B geoctl.py verify --full`. The extension uses the platform's Python environments and local imagery.
+
+Start in the parent directory of `geonemo-amd-cpu`. This example installs SAM 2.1, the MCP client and the task center. Pi and the language model are optional.
 
 ```bash
-git clone --branch v0.1.0 https://github.com/swooshzq1012/geonemo-extensions-apps.git
+git clone --branch v0.1.0 https://github.com/zane-su/geonemo-extensions-apps.git
 cd geonemo-extensions-apps
 python3 -B appctl.py connect ../geonemo-amd-cpu
 bash scripts/bootstrap.sh agent sam console
@@ -30,7 +35,7 @@ python3 -B appctl.py fetch sam
 python3 -B appctl.py start api console
 ```
 
-用 `island_box` 根据光谱特征定位小岛，给 SAM 提供一个包围框。下面的请求会处理全部五期影像。
+Submit a segmentation job for the island. The `island_box` prompt uses spectral information to locate the island and supplies a bounding box to SAM. The request processes all five dates by default.
 
 ```bash
 curl -fsS http://127.0.0.1:18103/v1/earth-packs/sam/runs \
@@ -38,26 +43,26 @@ curl -fsS http://127.0.0.1:18103/v1/earth-packs/sam/runs \
   --json '{"target":"r6528_c9344","prompt":"island_box"}'
 ```
 
-根据响应中的 `id` 在[任务中心](http://127.0.0.1:13102/tasks)找到这次分割。任务完成后，切换日期即可对照原图和掩膜。
+Find the returned `id` in the [task center](http://127.0.0.1:13102/tasks). Once the job finishes, switch between dates to compare each mask with its source image.
 
 <details>
-<summary>继续运行 OlmoEarth 和 TESSERA</summary>
+<summary>Reuse the masks with OlmoEarth and TESSERA</summary>
 
 ```mermaid
 flowchart LR
-    A["Sentinel-2<br/>5 期影像"] --> B["SAM 2.1<br/>5 张掩膜"]
-    B --> C["OlmoEarth<br/>逐期相似度图 × 5"]
-    B --> D["TESSERA<br/>联合相似度图 × 1"]
+    A["Sentinel-2<br/>5 dates"] --> B["SAM 2.1<br/>5 masks"]
+    B --> C["OlmoEarth<br/>5 per-date maps"]
+    B --> D["TESSERA<br/>1 joint map"]
 ```
 
-按[多光谱数据准备步骤](docs/setup.md#完整-sentinel-2-产品与-maritime)补齐五景 Sentinel-2 产品。在扩展目录安装编码器并下载权重。
+[Download the full Sentinel-2 products](docs/setup.md#完整-sentinel-2-产品与-maritime) for all five dates. Install the encoders and fetch the weights from the extension directory.
 
 ```bash
 bash scripts/bootstrap.sh encoders
 python3 -B appctl.py fetch olmo13 encoders
 ```
 
-将 `ep_...` 替换为已成功的 SAM 任务 ID。`target` 从该任务读取切片位置，`region` 读取分割掩膜。
+Replace `ep_...` with the ID of the completed SAM job. The `target` field selects the patch location and `region` selects the masks from that job.
 
 ```bash
 SAM_ID='ep_...'
@@ -70,54 +75,54 @@ done
 
 </details>
 
-## 用 Pi Agent 分析影像
+## Using Pi Agent
 
-[连接本地语言模型](docs/agent.md)后，在 Pi Web 选择 GeoNeMo 模式。要发起新任务，可以这样问。
+[Connect a local model](docs/agent.md) and select GeoNeMo mode in Pi Web. To start a new job, try this prompt.
 
-> 用 SAM 2.1 分割切片 r6528_c9344 里的小岛。把五期轮廓按日期排好，列出每期的估算面积，标出掩膜面积最大的一期。
+> Use SAM 2.1 to outline the island in patch r6528_c9344. Show the five outlines in date order, estimate the area on each date and identify the largest mask.
 
-如果任务已经完成，打开「只读」就能直接查结果。下图中，Pi 用 `task_list` 找到分割任务，再用 `earth_result` 读取五期面积。点「打开任务」可以回到上面的原图和掩膜。
+For a finished job, enable read-only mode. Here Pi used `task_list` to find the segmentation job and `earth_result` to read the five measurements. The result card links back to the task center.
 
-![Pi Web 只读查询五期 SAM 2.1 掩膜，返回 10 月 19 日的 5.33 公顷和任务卡片](docs/screenshots/pi-agent-zh.png)
+![Pi Web answering a read-only question about the largest SAM 2.1 mask and linking to the October 19 result](docs/screenshots/pi-agent-en.png)
 
-## 其他四个 Pack 的结果
+## Results from four more models
 
-两个模型都沿用了 SAM 的掩膜。OlmoEarth 以 10 月 4 日的掩膜区域为参照，逐期计算余弦相似度。TESSERA 先融合五期影像，再用五张掩膜的并集作为参考区域。颜色越偏黄，特征越相似。两图的色标范围不同。
+OlmoEarth compares each date with the features inside the October 4 mask. TESSERA combines all five dates and uses the union of the masks as its reference region. Yellow indicates higher cosine similarity. Each heatmap has its own color scale.
 
-| OlmoEarth 1.3 Base · 逐期编码 | TESSERA v2 Nano · 五期融合 |
+| OlmoEarth 1.3 Base · Per date | TESSERA v2 Nano · All five dates |
 |:---:|:---:|
-| [![OlmoEarth 的 10 月 19 日原图和余弦相似度图，参考区域为 533 个网格](docs/screenshots/olmoearth-zh.png)](docs/screenshots/olmoearth-zh.png) | [![TESSERA 的首期参考图和五期联合相似度图，参考区域为 551 个网格](docs/screenshots/tessera-zh.png)](docs/screenshots/tessera-zh.png) |
-| 每期一张相似度图，上图为 10 月 19 日 | 一张联合相似度图，左侧为首期影像 |
+| [![OlmoEarth image and cosine similarity map for October 19, with 533 reference cells](docs/screenshots/olmoearth-en.png)](docs/screenshots/olmoearth-en.png) | [![First observation and joint TESSERA similarity map, with 551 reference cells](docs/screenshots/tessera-en.png)](docs/screenshots/tessera-en.png) |
+| October 19, one of five similarity maps | One joint map with the first image for reference |
 
-在同一地点，我们用 DINOv3 查找与 10 月 4 日最相似的另一期影像，再用英文提示词 `island` 测试 SAM 3 能否在五期影像中分割出小岛。
+We also used the October 4 patch to search the other dates at the same location and tested a text prompt on all five images.
 
-| DINOv3 · 同址跨期检索 | SAM 3 · 文本提示 `island` |
+| DINOv3 · Same-site retrieval | SAM 3 · Text prompt `island` |
 |:---:|:---:|
-| [![DINOv3 查询图与首位匹配图，分别来自 10 月 4 日和 10 月 14 日](docs/screenshots/dinov3-zh.png)](docs/screenshots/dinov3-zh.png) | [![SAM 3 用 island 分割出的 10 月 4 日小岛，掩膜为 531 个像元](docs/screenshots/sam3-zh.png)](docs/screenshots/sam3-zh.png) |
-| 10 月 14 日排第一，余弦相似度 0.8963 | 五期中仅 10 月 4 日得到非空掩膜 |
+| [![DINOv3 query from October 4 and its top match from October 14](docs/screenshots/dinov3-en.png)](docs/screenshots/dinov3-en.png) | [![SAM 3 produced a 531-pixel island mask on October 4](docs/screenshots/sam3-en.png)](docs/screenshots/sam3-en.png) |
+| October 14 ranked first with cosine similarity 0.8963 | Only October 4 yielded a nonempty mask |
 
-图中使用了 Ai2 的 OlmoEarth、剑桥大学团队的 TESSERA，以及 Meta 的 DINOv3 和 SAM 3。复用 OlmoEarth 热图时请遵守 [OlmoEarth Artifact License](LICENSES/OlmoEarth.txt) 第 2 条的用途限制。详见[模型与数据许可](THIRD_PARTY.md)。
+These examples use OlmoEarth by Ai2, TESSERA by the University of Cambridge team, and DINOv3 and SAM 3 by Meta. The OlmoEarth maps are subject to the [OlmoEarth Artifact License](LICENSES/OlmoEarth.txt), including the use restrictions in Section 2. See [model and dataset terms](THIRD_PARTY.md).
 
-[查看五景实验记录](docs/validation.md#1-五景检索和模型组合)
+[View the five-scene experiment](docs/validation.md#1-五景检索和模型组合)
 
-## 模型与数据
+## Models and data
 
-| 模型 | 用途 |
+| Model | Use |
 |---|---|
-| [DINOv3 SAT-493M](geoext/earth/skills/geonemo-dinov3/SKILL.md) | 以图搜图，按相似度返回切片和观测日期 |
-| [SAM 2.1 Hiera Tiny](geoext/earth/skills/geonemo-sam/SKILL.md) | 用方框指定目标，输出逐期掩膜、面积和轮廓 |
-| [SAM 3](geoext/earth/skills/geonemo-sam3/SKILL.md) | 用英文提示词或方框分割实例，需[导入授权权重](docs/setup.md#sam-3) |
-| [OlmoEarth 1.3 Base](geoext/earth/skills/geonemo-olmoearth/SKILL.md) | 分别提取各期特征或联合编码多期影像，也支持 1.2 Nano |
-| [TESSERA v2 Nano](geoext/earth/skills/geonemo-tessera/SKILL.md) | 融合五期光学观测，提取像元级时序特征 |
+| [DINOv3 SAT-493M](geoext/earth/skills/geonemo-dinov3/SKILL.md) | Find similar patches and their acquisition dates |
+| [SAM 2.1 Hiera Tiny](geoext/earth/skills/geonemo-sam/SKILL.md) | Turn boxes into masks, outlines and area estimates |
+| [SAM 3](geoext/earth/skills/geonemo-sam3/SKILL.md) | Segment instances with English prompts or boxes. [Import authorized weights](docs/setup.md#sam-3) first |
+| [OlmoEarth 1.3 Base](geoext/earth/skills/geonemo-olmoearth/SKILL.md) | Encode multispectral images separately or jointly. Version 1.2 Nano is also available |
+| [TESSERA v2 Nano](geoext/earth/skills/geonemo-tessera/SKILL.md) | Combine five optical observations into one pixel embedding map |
 
-除了五景示例，你还可以[导入自己的 RGB 图像](docs/data.md#接入自己的-rgb-数据)，或从[六组基准子集](docs/data.md#已验证的六个集合)中按需下载样本，共 546 个。
+You can also [import your own RGB images](docs/data.md#接入自己的-rgb-数据) or download a selection of 546 samples from [six benchmark subsets](docs/data.md#已验证的六个集合).
 
-[七组示例](examples/README.md) · [像元特征存储与检索](docs/experiments.md) · [数据质量筛选](docs/data.md#怎样选出可比较的影像)
+[Seven example tasks](examples/README.md) · [Pixel embeddings and spatial indexing](docs/experiments.md) · [Image quality filters](docs/data.md#怎样选出可比较的影像)
 
-## 许可
+## License
 
 Contains modified Copernicus Sentinel data (2026).
 
-原创代码采用 [MIT](LICENSE)。模型权重和样本按各自的许可单独获取。详见[第三方来源](THIRD_PARTY.md)和[版权声明](NOTICE)。
+Original contributions use the [MIT License](LICENSE). Obtain models and datasets separately under their respective licenses. See [third-party sources](THIRD_PARTY.md) and [NOTICE](NOTICE).
 
-[报告问题](https://github.com/swooshzq1012/geonemo-extensions-apps/issues) · [贡献指南](CONTRIBUTING.md) · [安全说明](SECURITY.md)
+[Issues](https://github.com/zane-su/geonemo-extensions-apps/issues) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

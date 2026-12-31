@@ -4,7 +4,7 @@
 
 ## 修改哪个项目
 
-模型 Pack、数据导入、Pi 工具和任务页面都在这里开发。涉及 Clay 语料、CPU 依赖、Milvus、上游 SDK 集成或 Maritime 检测器的改动，请到 [GeoNeMo AMD CPU](https://github.com/swooshzq1012/geonemo-amd-cpu) 提交。如果两个项目的接口都要改，请在变更说明中写明兼容的平台版本。
+模型 Pack、数据导入、Pi 工具和任务页面都在这里开发。涉及 Clay 语料、CPU 依赖、Milvus、上游 SDK 集成或 Maritime 检测器的改动，请到 [GeoNeMo AMD CPU](https://github.com/zane-su/geonemo-amd-cpu) 提交。如果两个项目的接口都要改，请在变更说明中写明兼容的平台版本。
 
 ## 开发时注意什么
 

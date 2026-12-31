@@ -1,18 +1,18 @@
 # Ryzen AI Max+ 395 上的测试结果
 
-[首页](../README.md) · [部署步骤](setup.md) · [运行原理](architecture.md) · [原始数值与版本摘要](../validation/ryzen-ai-max-395.json)
+[首页](../README.zh-CN.md) · [部署步骤](setup.md) · [运行原理](architecture.md) · [原始数值与版本摘要](../validation/ryzen-ai-max-395.json)
 
 2026 年 12 月 30 日，我们在一台配有 128 GB 统一内存的 Ryzen AI Max+ 395 工作站上联测基础平台和扩展项目。CPU 负责切片、检索、遥感模型和船舶检测，Radeon 8060S 运行 Pi 使用的 Qwen 语言和视觉服务。
 
 ## v0.1.0 配套版本
 
-复现本页示例请安装 [GeoNeMo AMD CPU v0.1.0](https://github.com/swooshzq1012/geonemo-amd-cpu/tree/v0.1.0) 和 [Extensions & Apps v0.1.0](https://github.com/swooshzq1012/geonemo-extensions-apps/tree/v0.1.0)。两个项目都使用 NVIDIA GeoNeMo `d7d7f93`。
+复现本页示例请安装 [GeoNeMo AMD CPU v0.1.0](https://github.com/zane-su/geonemo-amd-cpu/tree/v0.1.0) 和 [Extensions & Apps v0.1.0](https://github.com/zane-su/geonemo-extensions-apps/tree/v0.1.0)。两个项目都使用 NVIDIA GeoNeMo `d7d7f93`。
 
 本版[增量测试](../validation/release.json)覆盖案例验收和 Pi Web 的离线提示。使用原有视觉归档和模拟视觉服务离线后重新生成的归档各跑一次，均通过 16 项测试。加上 `--require-vision` 后，只有带视觉证据的归档通过。Pi Web 的 5 项测试通过。下文保留最初完整联测的环境与指标。
 
 ## 测试条件
 
-- **基础平台。** 使用 [GeoNeMo AMD CPU `003e370`](https://github.com/swooshzq1012/geonemo-amd-cpu/tree/003e3707ebce7547dd80711d11aba3eb58dedb4d) 和 [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81)。单独初始化 PostgreSQL、Milvus 和各项服务。12 项必需组件均就绪。可选的 Phoenix 未启用，总状态显示 `degraded`。
+- **基础平台。** 使用 [GeoNeMo AMD CPU `003e370`](https://github.com/zane-su/geonemo-amd-cpu/tree/003e3707ebce7547dd80711d11aba3eb58dedb4d) 和 [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81)。单独初始化 PostgreSQL、Milvus 和各项服务。12 项必需组件均就绪。可选的 Phoenix 未启用，总状态显示 `degraded`。
 - **软件。** Ubuntu 24.04 x86_64、Python 3.12、PyTorch 2.14.1+cpu、Node 22.22.0、Pi 1.8.0。基础服务用 MCP 2.x，扩展客户端用 MCP 1.30.0。多光谱编码器使用独立的依赖目录。
 - **数据和模型。** 从本机缓存安装依赖，核对五景共 90 个原始影像文件和 Clay 权重，重新生成 910 条 1,024 维向量。核对已有 SAM 3 快照的九个文件。测试从已取得权重和样本的环境开始，首次申请模型权限及公网下载未计入。
 - **最小安装。** 在只安装 SAM 2.1 推理依赖的目录里，单帧分割也能完成。

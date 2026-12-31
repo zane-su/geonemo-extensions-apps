@@ -1,6 +1,6 @@
 # 在 Pi 里试试这七组问题
 
-[项目首页](../README.md) · [配置 Pi](../docs/agent.md) · [数据与质量](../docs/data.md) · [离线实验](../docs/experiments.md)
+[项目首页](../README.zh-CN.md) · [配置 Pi](../docs/agent.md) · [数据与质量](../docs/data.md) · [离线实验](../docs/experiments.md)
 
 在 Pi Web 选择 GeoNeMo 模式，把引用框里的问题发给 Pi。每组都可以单独试。要复用上一次的结果，请留在同一会话里。只查看已有任务时，打开只读开关。
 

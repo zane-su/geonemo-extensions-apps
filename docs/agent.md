@@ -1,6 +1,6 @@
 # Pi 如何选择和调用工具
 
-[首页](../README.md) · [架构](architecture.md) · [准备数据](data.md) · [可直接试用的问题](../examples/README.md) · [联测结果](validation.md)
+[首页](../README.zh-CN.md) · [架构](architecture.md) · [准备数据](data.md) · [可直接试用的问题](../examples/README.md) · [联测结果](validation.md)
 
 在 Pi Web 里问「从扩充集选三张低云影像，比较光学和雷达提取的水体」，Pi 会根据可用数据和工具决定怎样处理。想知道两次推理是否用了同一批影像，打开任务详情，比较 `parents` 和 `inputs`。也可以让 Pi 只读复核这两个字段。
 

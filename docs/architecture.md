@@ -1,8 +1,8 @@
 # 扩展服务如何连接 GeoNeMo
 
-[返回首页](../README.md) · [部署步骤](setup.md) · [数据与质量](data.md) · [Agent 接口](agent.md)
+[返回首页](../README.zh-CN.md) · [部署步骤](setup.md) · [数据与质量](data.md) · [Agent 接口](agent.md)
 
-[GeoNeMo AMD CPU](https://github.com/swooshzq1012/geonemo-amd-cpu) 管理影像目录、Clay 检索、地理知识库（GKB）和 Maritime 检测。扩展项目运行独立的 API 和 Console，负责样本版本、五个模型、Pi 接入和任务展示。
+[GeoNeMo AMD CPU](https://github.com/zane-su/geonemo-amd-cpu) 管理影像目录、Clay 检索、地理知识库（GKB）和 Maritime 检测。扩展项目运行独立的 API 和 Console，负责样本版本、五个模型、Pi 接入和任务展示。
 
 两个项目安装在同一台机器上。API 传递查询与任务状态，本地文件提供模型运行环境和原始像元。因而只连接一个远程 REST 地址，无法运行这里的多光谱推理。
 
@@ -40,7 +40,7 @@ flowchart TB
 | 来源 | 负责内容 |
 |---|---|
 | [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81) | 按上游[架构](https://github.com/NVIDIA/GeoNeMo/blob/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81/docs/architecture/index.md)复用 Part 注册机制、SDK、Skill、MCP、参考 Console、示例脚本和 [Maritime](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81/packs/maritime) 报告渲染器 |
-| [基础平台 `003e370`](https://github.com/swooshzq1012/geonemo-amd-cpu/tree/003e3707ebce7547dd80711d11aba3eb58dedb4d) | 测试时使用的 CPU 平台版本。提供五景切片、Clay 向量、Milvus、PostgreSQL、Catalog、GKB 和可选的 S1/S2 整景检测 |
+| [基础平台 `003e370`](https://github.com/zane-su/geonemo-amd-cpu/tree/003e3707ebce7547dd80711d11aba3eb58dedb4d) | 测试时使用的 CPU 平台版本。提供五景切片、Clay 向量、Milvus、PostgreSQL、Catalog、GKB 和可选的 S1/S2 整景检测 |
 | 扩展项目 | [连接与取数](../geoext/platform.py)、[推理队列](../geoext/service.py)、[样本和质控](../geoext/samples/)、[Pi 适配器](../geoext/pilink/)、[任务页面](../geoext/console/)，以及下表中的模型 |
 
 `CORE` 表示基础平台根目录，默认是 `../geonemo-amd-cpu`。`appctl.py connect` 将路径保存到 `local/platform.json`。加载时会检查上游 NVIDIA 提交和已跟踪文件的改动。查看五个模型的注册情况，请访问扩展 API 的 `/v1/discovery`。

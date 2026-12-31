@@ -1,6 +1,6 @@
 # 影像、样本版本与质量
 
-[项目首页](../README.md) · [模型接入](architecture.md) · [复现实验](experiments.md)
+[项目首页](../README.zh-CN.md) · [模型接入](architecture.md) · [复现实验](experiments.md)
 
 ## 先选数据入口
 

@@ -28,7 +28,7 @@ PUBLIC = {
 }
 TOP = {
     "README.md",
-    "README.en.md",
+    "README.zh-CN.md",
     "LICENSE",
     "NOTICE",
     "SECURITY.md",

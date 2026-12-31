@@ -1,18 +1,18 @@
 # 安装与复现
 
-[项目首页](../README.md) · [架构与接口](architecture.md) · [数据接入](data.md) · [Pi 配置](agent.md)
+[项目首页](../README.zh-CN.md) · [架构与接口](architecture.md) · [数据接入](data.md) · [Pi 配置](agent.md)
 
 ## 配套版本
 
 | 基础平台 | 扩展与任务中心 | NVIDIA GeoNeMo |
 |---|---|---|
-| [`geonemo-amd-cpu v0.1.0`](https://github.com/swooshzq1012/geonemo-amd-cpu/tree/v0.1.0) | [`geonemo-extensions-apps v0.1.0`](https://github.com/swooshzq1012/geonemo-extensions-apps/tree/v0.1.0) | [`d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81) |
+| [`geonemo-amd-cpu v0.1.0`](https://github.com/zane-su/geonemo-amd-cpu/tree/v0.1.0) | [`geonemo-extensions-apps v0.1.0`](https://github.com/zane-su/geonemo-extensions-apps/tree/v0.1.0) | [`d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81) |
 
 在同一个空目录下取得两个项目，再按下文顺序安装。已有基础平台时只需克隆扩展仓。
 
 ```bash
-git clone --branch v0.1.0 https://github.com/swooshzq1012/geonemo-amd-cpu.git
-git clone --branch v0.1.0 https://github.com/swooshzq1012/geonemo-extensions-apps.git
+git clone --branch v0.1.0 https://github.com/zane-su/geonemo-amd-cpu.git
+git clone --branch v0.1.0 https://github.com/zane-su/geonemo-extensions-apps.git
 ```
 
 ## 1. 先完成基础平台
@@ -32,7 +32,7 @@ work/
     └── local/                 安装时生成
 ```
 
-先看[基础平台安装指南](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md)中的系统要求和磁盘用量。已有完整部署时，用 `geoctl.py status` 和 `geoctl.py verify --full` 检查现有服务，然后跳到第 2 步。首次安装时，在上图的 `work/` 目录运行以下命令。
+先看[基础平台安装指南](https://github.com/zane-su/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md)中的系统要求和磁盘用量。已有完整部署时，用 `geoctl.py status` 和 `geoctl.py verify --full` 检查现有服务，然后跳到第 2 步。首次安装时，在上图的 `work/` 目录运行以下命令。
 
 ```bash
 cd geonemo-amd-cpu
@@ -67,7 +67,7 @@ python3 -B appctl.py stage
 | `console` | 安装校验过的 Node，复制固定版上游 Console，叠加扩展页面，执行 Vitest、生产构建及第三方声明收集 |
 | `pi` | 按锁文件安装 Pi CLI，生成两份独立的本地 Agent 配置。已有模型端点按 [Pi 文档](agent.md) 连接 |
 
-只跑 SAM 2.1 时，可以按[首页示例](../README.md#快速开始)安装少量依赖。`stage` 核对五景数据和切片位置，复制数组、元数据与 RGB，生成光谱辅助信息。再次运行时若发现已有文件内容与来源不同，会停止导入。
+只跑 SAM 2.1 时，可以按[首页示例](../README.zh-CN.md#快速开始)安装少量依赖。`stage` 核对五景数据和切片位置，复制数组、元数据与 RGB，生成光谱辅助信息。再次运行时若发现已有文件内容与来源不同，会停止导入。
 
 ## 3. 准备模型与数据
 
@@ -145,7 +145,7 @@ curl --fail --silent --show-error http://127.0.0.1:13102/tasks/feed
 python3 -B appctl.py stop
 ```
 
-`stop` 只管理当前扩展目录的服务。若有任务排队或执行中，扩展 API 会拒绝停止。基础平台的停服和配置还原见[操作步骤](https://github.com/swooshzq1012/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md#导出结果与停机)。
+`stop` 只管理当前扩展目录的服务。若有任务排队或执行中，扩展 API 会拒绝停止。基础平台的停服和配置还原见[操作步骤](https://github.com/zane-su/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md#导出结果与停机)。
 
 ## 5. 三项案例和可选实验
 
