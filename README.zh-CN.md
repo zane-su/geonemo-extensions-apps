@@ -1,12 +1,21 @@
-# GeoNeMo Extensions & Apps
+<h1 align="center">
+  <img src="https://repository-images.githubusercontent.com/1518127331/0a3f8d51-ade6-4638-bfa4-edd97ac00028" alt="GeoNeMo Extensions &amp; Apps" width="800">
+</h1>
 
-[English](README.md) | **简体中文**
+<p align="center">
+  <a href="README.md">English</a> · <strong>简体中文</strong>
+  &nbsp; | &nbsp;
+  <a href="#快速开始"><strong>快速开始</strong></a> ·
+  <a href="#用-pi-agent-分析影像">Pi Agent</a> ·
+  <a href="#其他四个-pack-的结果">Pack 结果</a> ·
+  <a href="#模型与数据">模型与数据</a>
+</p>
 
 使用 [GeoNeMo AMD CPU](https://github.com/zane-su/geonemo-amd-cpu/blob/main/README.zh-CN.md) 在本地分析卫星影像。你可以让 Pi Agent 通过 MCP 调用五个遥感模型包（Pack），再到任务中心对比结果。
 
 样本库支持按云量和标注情况筛选影像。你也可以直接通过 REST API 提交任务，无需部署语言模型。
 
-[快速开始](#快速开始) · [Pi Agent](#用-pi-agent-分析影像) · [Pack 结果](#其他四个-pack-的结果) · [安装指南](docs/zh-CN/setup.md) · [架构](docs/zh-CN/architecture.md) · [数据](docs/zh-CN/data.md) · [Pi 配置](docs/zh-CN/agent.md) · [示例](examples/README.zh-CN.md) · [测试结果](docs/zh-CN/validation.md)
+**文档** &nbsp; [安装指南](docs/zh-CN/setup.md) · [架构](docs/zh-CN/architecture.md) · [数据](docs/zh-CN/data.md) · [Pi 配置](docs/zh-CN/agent.md) · [示例](examples/README.zh-CN.md) · [测试结果](docs/zh-CN/validation.md)
 
 ## 同一座小岛的五次观测
 

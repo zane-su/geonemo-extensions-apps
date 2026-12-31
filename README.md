@@ -1,13 +1,21 @@
-# GeoNeMo Extensions & Apps
+<h1 align="center">
+  <img src="https://repository-images.githubusercontent.com/1518127331/0a3f8d51-ade6-4638-bfa4-edd97ac00028" alt="GeoNeMo Extensions &amp; Apps" width="800">
+</h1>
 
-**English** | [简体中文](README.zh-CN.md)
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+  &nbsp; | &nbsp;
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="#using-pi-agent">Pi Agent</a> ·
+  <a href="#results-from-four-more-models">Model results</a> ·
+  <a href="#models-and-data">Models and data</a>
+</p>
 
 Analyze satellite imagery locally with [GeoNeMo AMD CPU](https://github.com/zane-su/geonemo-amd-cpu). Use Pi Agent and MCP to run five Earth observation models and compare results in the task center.
 
 The sample library lets you filter images by cloud cover and label availability. You can also submit jobs directly through the REST API without a language model.
 
-[Quick start](#quick-start) · [Pi Agent](#using-pi-agent) · [Model results](#results-from-four-more-models) · [Models and data](#models-and-data)<br>
-[Installation](docs/setup.md) · [Architecture](docs/architecture.md) · [Data](docs/data.md) · [Pi setup](docs/agent.md) · [Examples](examples/README.md) · [Test results](docs/validation.md)
+**Docs** &nbsp; [Installation](docs/setup.md) · [Architecture](docs/architecture.md) · [Data](docs/data.md) · [Pi setup](docs/agent.md) · [Examples](examples/README.md) · [Test results](docs/validation.md)
 
 ## One island, five dates
 
