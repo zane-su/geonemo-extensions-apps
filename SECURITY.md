@@ -1,22 +1,24 @@
-# 本地服务安全说明
+# Security for local services
 
-在受信任的单用户 Linux 工作站上运行扩展服务。API、Console 和 Pi Web 默认监听回环地址。同一主机上的其他进程也能访问这些端口。项目头和客户端标记用于区分请求来源。跨主机访问前，请另行配置身份认证和访问控制，保留服务的回环监听。
+**English** | [简体中文](docs/zh-CN/SECURITY.md)
 
-## 模型和数据
+Run the extensions on a trusted single-user Linux workstation. The API, Console and Pi Web bind to loopback by default. Other processes on the same host can reach these ports. Project headers and client identifiers indicate where a request originated. Keep the loopback bindings and set up authentication and access controls separately before allowing access from other machines.
 
-- 使用普通用户，分别安装基础平台和扩展项目。扩展服务会调用基础平台的 Python 解释器并读取上游源码。请核对安装目录、上游提交及本地改动。
-- 模型加载可能执行第三方 Python 代码。TESSERA 会导入指定版本的参考实现。运行前请检查[模型来源](THIRD_PARTY.md)、版本、文件摘要与使用条件。
-- `publish`、`examples --prepare` 和新建船舶检测都会写入基础平台。操作前确认工作目录和集合，具体路径见[数据写入位置](docs/architecture.md#数据写入位置)。停止服务后，数据仍保存在磁盘上。
-- `local/` 和 `output/` 可能含有影像、地理位置、对话、密钥路径、模型及 HTML 报告。分发源码时从检查过的 Git 提交生成归档。分享地图和报告前，请检查影像授权、坐标、元数据和敏感信息。
+## Models and data
 
-## Pi 与 MCP
+- Install the CPU platform and extensions separately as a regular user. The extensions run the platform's Python interpreter and read the upstream source. Check the installation directory, upstream commit and local changes.
+- Loading a model can execute third-party Python code. TESSERA imports a pinned reference implementation. Review the [model sources](THIRD_PARTY.md), versions, checksums and terms before running it.
+- `publish`, `examples --prepare` and new vessel detections write to the platform. Confirm the working directory and collection first. See [where data is written](docs/architecture.md#where-data-is-written). Data remains on disk after shutdown.
+- `local/` and `output/` may contain imagery, locations, conversations, key file paths, models and HTML reports. Build source archives from a reviewed Git commit. Check imagery rights, coordinates, metadata and sensitive information before sharing maps or reports.
 
-`qwenpi.py configure` 接受密钥文件路径，调用模型时再读取内容。请把文件权限设为 `0600`，由当前用户持有。密钥内容应留在文件里，避免出现在命令行、聊天、样本清单和日志中。
+## Pi and MCP
 
-Pi 的 GeoNeMo 模式关闭内置主机工具，使用配置中的 MCP 入口。只允许可信的本机客户端接入。需要查看已有结果时，在页面打开只读开关，或给命令加 `--read-only`。此模式仍允许检索数据、使用推理资源和保存会话缓存。
+`qwenpi.py configure` accepts a key file path. The client reads the contents when calling the model. Set permissions to `0600` and assign ownership to the current user. Keep the key in its file and out of command lines, chat messages, sample manifests and logs.
 
-运行新任务后，可以在任务中心核对模型选择的输入、阈值、有效像元和上游产品。
+Pi's GeoNeMo mode disables built-in host tools and uses the configured MCP connections. Allow only trusted local clients. To inspect completed jobs, enable read-only mode in the UI or add `--read-only` on the command line. This mode still allows data retrieval, resource use for inference and session caching.
 
-## 报告问题
+After a new job, use the task center to check the inputs, thresholds, valid pixels and upstream products selected by the model.
 
-如果发现密钥泄露或权限问题，请私下联系维护者，提供相关版本、最小复现步骤、影响范围和脱敏后的错误信息。公开讨论中请省略账号、内网地址、聊天历史、带签名的链接和原始日志。
+## Reporting a vulnerability
+
+Report exposed keys or permission issues privately to the maintainer. Include affected versions, minimal reproduction steps, impact and redacted error messages. Keep account names, private network addresses, chat histories, signed links and raw logs out of public discussions.

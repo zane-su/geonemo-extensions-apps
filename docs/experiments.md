@@ -1,21 +1,23 @@
-# 比较模型与复用像元特征
+# Compare models and reuse pixel embeddings
 
-[首页](../README.zh-CN.md) · [安装步骤](setup.md) · [模型与注册](architecture.md) · [实测结果](validation.md)
+**English** | [简体中文](zh-CN/experiments.md)
 
-`appctl.py lab` 在 GeoNeMo CLI 中运行单个模型。已有任务结果时，用 `pixels` 建立像元索引，`compare-olmo` 比较两个版本的 OlmoEarth，或用 `coverage` 评估切片检索能覆盖多少船舶候选。任务中心显示在线推理过程，离线分析结果写入扩展目录。
+[Home](../README.md) · [Installation](setup.md) · [Model registration](architecture.md) · [Test results](validation.md)
 
-## 怎样选择实验
+Use `appctl.py lab` to run one model through the GeoNeMo CLI. Once you have results, use `pixels` to build a pixel index, `compare-olmo` to compare two OlmoEarth versions or `coverage` to measure how many vessel candidates fall within retrieved patches. The task center shows online inference jobs. Offline analyses write files to the extensions directory.
 
-| 想回答的问题 | 实验方法 | 结果含义 |
+## Choose an experiment
+
+| Question | Method | How to interpret the result |
 |---|---|---|
-| 一座小岛在五期影像里有什么差别？ | 在同一 128 × 128 窗口比较 RGB、分割轮廓和特征相似度 | 逐期特征保留日期，联合编码给出跨期的整体特征 |
-| 两个版本的 OlmoEarth 找到的区域差多少？ | 固定日期和面积，分别计算与光谱参考区的重叠 | 这个 IoU 衡量与光谱规则的一致性，参考区由程序生成 |
-| 本地 TESSERA 和公开年度产品怎样比较？ | 分别检查输入、时段、网格、量化和有效像元 | 两种产品各自使用独立的特征空间 |
-| 每天只能复核几十张切片，哪种排序能覆盖更多船舶候选？ | 固定每天的张数，统计入选切片中的候选中心 | 参照物是检测器输出。要算对真实船舶的召回率，另需人工标注 |
+| How does one island look across five dates? | Compare RGB images, mask outlines and feature similarity in the same 128 × 128 window | Per-date features retain the observation date. Joint encoding summarizes all five dates |
+| How much do the regions retrieved by two OlmoEarth versions differ? | Hold the date and area fixed and measure overlap with a spectral reference | IoU measures agreement with a programmatically generated spectral rule |
+| How does local TESSERA compare with the public annual product? | Check each product's inputs, time span, grid, quantization and valid pixels | Each product has its own feature space |
+| With a daily budget of a few dozen patches, which ranking covers more vessel candidates? | Fix the number of patches and count candidate centers inside the selected patches | This measures coverage of detector outputs. Measuring recall against real vessels requires human annotations |
 
-## 逐期与联合编码
+## Per-date and joint encoding
 
-先按[安装指南](setup.md)安装 `models`，准备 `sam`、`dinov3`、`encoders`、`olmo13`、`eurosat`、`levir` 和完整的 Sentinel-2 产品。要运行 SAM 3 或最后的完整模型测试，还需[导入 SAM 3 权重](setup.md#sam-3)。`--chip 6528,9344` 指定切片左上角在基础网格中的行和列。
+Follow the [installation guide](setup.md) to install `models` and prepare `sam`, `dinov3`, `encoders`, `olmo13`, `eurosat`, `levir` and the complete Sentinel-2 products. To run SAM 3 or the final model test suite, [import the SAM 3 weights](setup.md#sam-3) as well. The option `--chip 6528,9344` specifies the row and column of the patch's top-left pixel in the base grid.
 
 ```bash
 python3 -B appctl.py lab --help
@@ -30,18 +32,18 @@ python3 -B appctl.py compare-olmo
 bash scripts/check.sh models
 ```
 
-[对照脚本](../geoext/lab/compare_olmo.py)用首期参考像元的特征作为查询，在后四期分别选出相似度最高的有效像元，再与近红外和 NDWI 生成的连通区域比较。
+The [comparison script](../geoext/lab/compare_olmo.py) uses features from reference pixels on the first date as its query. For each later date, it selects the most similar valid pixels and compares them with a connected region derived from near-infrared reflectance and NDWI.
 
-- 在 10 米网格上分别取 256、512 和 1,024 个像元，观察候选面积对 IoU 的影响。
-- 将 Base 降采样到 40 米，再与 Nano 的原生 40 米输出比较，尽量减少网格分辨率的影响。
+- Select 256, 512 and 1,024 pixels on the 10 m grid to see how the chosen area affects IoU.
+- Downsample Base to 40 m and compare it with Nano's native 40 m output to reduce the effect of grid resolution.
 
-结果保存在 `local/geo/lab/results/olmoearth-replay.json` 和同名 NPZ 文件中。
+Results go to `local/geo/lab/results/olmoearth-replay.json` and an NPZ file with the same stem.
 
-## 从任务中心复用像元特征
+## Reuse pixel features from the task center
 
-[像元索引程序](../geoext/lab/pixel_store.py)从已完成的 OlmoEarth 和 TESSERA 任务读取 `data.npz` 与有效掩膜。换一块查询区域时，可以复用已有特征，省去再次推理的开销。目前索引覆盖本地五期数据的 10 米网格。40 米 Nano、公开年度产品和整张图的向量分开存放。
+The [pixel indexer](../geoext/lab/pixel_store.py) reads `data.npz` and valid-pixel masks from completed OlmoEarth and TESSERA jobs. Change the query region without running the encoders again. The current index covers the local five-date 10 m grid. The 40 m Nano output, public annual products and whole-image embeddings have separate storage.
 
-如果还没有任务，先运行 `python3 -B appctl.py start api console`。以下测试通过 MCP 提交任务，从任务中心读取原图、结果图和父任务。`acceptance packs` 还会用到 SAM 3，单独验证像元复用时可以跳过这行。
+If you have no completed jobs, run `python3 -B appctl.py start api console` first. The tests below submit jobs through MCP and read source images, result images and parent jobs from the task center. The `acceptance packs` suite also needs SAM 3. Skip that line if you only want to test pixel reuse.
 
 ```bash
 bash scripts/bootstrap.sh annual
@@ -49,26 +51,26 @@ bash scripts/check.sh acceptance packs
 bash scripts/check.sh acceptance pixels
 ```
 
-`acceptance pixels` 在 `r6528_c9344` 分割出查询区域，再分别用 OlmoEarth 和 TESSERA 到 `r6400_c9216` 查找相似像元。结果写入 `output/geo-multisensor/pixel-replay.json`。
+`acceptance pixels` segments a query region at `r6528_c9344`, then searches for similar pixels at `r6400_c9216` with OlmoEarth and TESSERA separately. It saves the results in `output/geo-multisensor/pixel-replay.json`.
 
-已有兼容任务时，直接用下面两条命令。把 `FEATURE_ID` 设为以 `ep_` 开头的特征任务号。查询区域首期须有有效像元，同一特征空间里还要有另一个地点。
+With compatible jobs already available, run the following two commands directly. Set `FEATURE_ID` to a feature job ID beginning with `ep_`. The query region needs valid pixels on the first date and the index needs another site in the same feature space.
 
 ```bash
 python3 -B appctl.py pixels
-python3 -B appctl.py pixels --query "${FEATURE_ID:?请提供特征任务号}"
+python3 -B appctl.py pixels --query "${FEATURE_ID:?Set FEATURE_ID to a feature job ID}"
 ```
 
-| 步骤 | 存储和检查方法 |
+| Step | Storage and checks |
 |---|---|
-| 区分特征空间 | 将模型、版本、时序模式、波段、预处理、步长、输出字段、维数和度量编码进 `space_id` |
-| 判断能否复用 | 以空间、格网、位置、源摘要、日期、切片标识生成 `cid`。兼容任务共享数据块，各自保留来源。相同键下出现不同特征内容时停止 |
-| 存储 | `local/geo/lab/pixel-pilot/<cid>.zarr` 使用 Zarr v3。特征按 `1 × 64 × 64 × 128` 分块，另存有效掩膜与按 32 × 32 像元池化的向量。逐期有 5 层，联合有 1 层 |
-| 索引 | `pixel.sqlite` 包含 `cube`、`layer`、`provenance` 和 R\*Tree `footprint`。按投影位置、日期间隔和空间筛选图层。重建时先完成临时库完整性检查 |
-| 复查 | 重新计算区域相似度，与原任务逐像元比较。更换查询区域，跨位置精确排序，比较分块预筛和 FP16 候选库的前十名 |
+| Identify the feature space | `space_id` encodes the model, version, temporal mode, bands, preprocessing, stride, output field, dimensions and distance metric |
+| Decide whether to reuse a block | `cid` derives from the feature space, grid, location, source digest, dates and patch identifiers. Compatible jobs share data blocks and retain separate provenance. Different features under the same key stop the operation |
+| Store features | `local/geo/lab/pixel-pilot/<cid>.zarr` uses Zarr v3 with feature chunks of `1 × 64 × 64 × 128`, separate validity masks and vectors pooled over 32 × 32 pixels. Per-date encoding produces 5 layers and joint encoding produces 1 |
+| Index the layers | `pixel.sqlite` contains `cube`, `layer`, `provenance` and an R\*Tree called `footprint`. Filter by projected location, date range and feature space. A rebuild checks the temporary database for integrity before switching to it |
+| Verify retrieval | Recompute regional similarity and compare pixel by pixel with the original job. Change the region, run exact retrieval across locations and compare the top ten with block prefiltering and the FP16 candidate index |
 
-日常查询直接读 SQLite 和 Zarr。要试用 GiST 空间索引，可以在启用了 PostGIS 的测试会话中运行 [PostGIS 样例](../geoext/lab/pixel_postgis.sql)。脚本用临时表演示如何从坐标定位像元，结束时回滚。示例网格位于 `EPSG:32611`。
+Normal queries read SQLite and Zarr directly. To try a GiST spatial index, run the [PostGIS example](../geoext/lab/pixel_postgis.sql) in a test session with PostGIS enabled. It uses a temporary table to locate a pixel from coordinates in `EPSG:32611` and rolls back the transaction at the end.
 
-## 年度产品小窗
+## Small windows from annual products
 
 ```bash
 bash scripts/bootstrap.sh annual
@@ -77,17 +79,17 @@ python3 -B appctl.py lab olmoearth
 python3 -B appctl.py lab tessera
 ```
 
-[取数器](../geoext/lab/annual.py)把经纬度转换到 UTM 网格，按位置和年份从 Source Cooperative 读取影像窗口。默认坐标为东经 71.8430°、北纬 29.3094°，年份为 2024 和 2025。OlmoEarth 1.3 与 TESSERA v1.1 各自还原量化值、记录来源和摘要。年度数组单独保存，港区检索只使用本地五期数据。
+The [reader](../geoext/lab/annual.py) converts longitude and latitude to a UTM grid and fetches windows by location and year from Source Cooperative. The default point is 71.8430° E, 29.3094° N for 2024 and 2025. OlmoEarth 1.3 and TESSERA v1.1 each have their own dequantization, provenance and checksums. The annual arrays stay separate. Harbor retrieval uses only the local five-date data.
 
-## 用五景船舶候选检验检索覆盖
+## Measure vessel candidate coverage across five scenes
 
-先在基础平台完成五期 Sentinel-2 船舶检测，再在扩展项目中完成 `stage`、`gallery` 和 `scene`。如果已经跑完一景光学和一景雷达，只想看这两景的报告，请按[整景报告步骤](setup.md#完整-sentinel-2-产品与-maritime)传入相应产品 ID。
+Run Sentinel-2 vessel detection for all five dates on the CPU platform, then complete `stage`, `gallery` and `scene` in the extensions project. If you only want reports for one optical and one radar scene that you already processed, pass those product IDs to the [full-scene report command](setup.md#full-sentinel-2-products-and-maritime).
 
 ```bash
 python3 -B appctl.py maritime s2-20261004 s2-20261009 s2-20261014 s2-20261019 s2-20261024
 python3 -B appctl.py coverage
 ```
 
-[覆盖实验](../geoext/lab/coverage.py)核对五份候选 CSV 的摘要、产品、运行号和坐标，按候选中心所在位置匹配切片。第一期提供查询图或正负样本的特征中心差。后四期每天分别取排名前 18、36、91 和 182 张切片，对照检测分数阈值 0.9 和 0.5 下的候选覆盖数。
+The [coverage experiment](../geoext/lab/coverage.py) checks the five candidate CSV files against their digests, products, run IDs and coordinates. It assigns each candidate to the patch containing its center. The first date supplies a query image or the difference between positive and negative feature centroids. For each remaining date, it takes the top 18, 36, 91 and 182 patches in turn and counts the candidates covered at score thresholds of 0.9 and 0.5.
 
-倒数排名融合（RRF）合并各编码器的排序，向量计算仍在各自的特征空间内完成。五期影像覆盖相同地点，比较的是跨期检索效果。完整结果保存在 `local/geo/lab/results/harbor-coverage.json`。
+Reciprocal rank fusion (RRF) combines the rankings while each encoder computes vectors in its own space. The same sites appear on all five dates, so this experiment measures retrieval across dates. See `local/geo/lab/results/harbor-coverage.json` for the full results.

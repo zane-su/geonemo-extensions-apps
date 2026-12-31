@@ -1,38 +1,40 @@
-# 安装与复现
+# Install the extensions and reproduce the examples
 
-[项目首页](../README.zh-CN.md) · [架构与接口](architecture.md) · [数据接入](data.md) · [Pi 配置](agent.md)
+**English** | [简体中文](zh-CN/setup.md)
 
-## 配套版本
+[Home](../README.md) · [Architecture and interfaces](architecture.md) · [Data import](data.md) · [Pi configuration](agent.md) · [Test results](validation.md)
 
-| 基础平台 | 扩展与任务中心 | NVIDIA GeoNeMo |
+## Compatible versions
+
+| CPU platform | Extensions and task center | NVIDIA GeoNeMo |
 |---|---|---|
 | [`geonemo-amd-cpu v0.1.0`](https://github.com/zane-su/geonemo-amd-cpu/tree/v0.1.0) | [`geonemo-extensions-apps v0.1.0`](https://github.com/zane-su/geonemo-extensions-apps/tree/v0.1.0) | [`d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81) |
 
-在同一个空目录下取得两个项目，再按下文顺序安装。已有基础平台时只需克隆扩展仓。
+Clone both projects into the same empty parent directory and install them in the order below. If the CPU platform is already installed, clone only the extensions project.
 
 ```bash
 git clone --branch v0.1.0 https://github.com/zane-su/geonemo-amd-cpu.git
 git clone --branch v0.1.0 https://github.com/zane-su/geonemo-extensions-apps.git
 ```
 
-## 1. 先完成基础平台
+## 1. Prepare the CPU platform
 
-以下步骤在 Ubuntu 24.04 x86_64 上验证，使用系统 Python 3.12、Bash、Git、curl 和 systemd 用户会话。请用普通用户操作。两个项目放在同一台机器上，扩展服务复用基础平台的 Python 环境，把新增依赖安装到自己的 `local/` 目录。
+We tested these steps on Ubuntu 24.04 x86_64 with system Python 3.12, Bash, Git, curl and a systemd user session. Use a regular account. Both projects run on the same machine. The extensions reuse the platform's Python environments and install additional dependencies under their own `local/` directory.
 
 ```text
 work/
-├── geonemo-amd-cpu/           基础平台
-│   ├── geonemo/               NVIDIA 的固定源码
+├── geonemo-amd-cpu/           CPU platform
+│   ├── geonemo/               Pinned NVIDIA source
 │   ├── geoctl.py
 │   ├── maritimectl.py
-│   └── local/geo/             CPU 环境、服务环境及基础数据
-└── geonemo-extensions-apps/   扩展项目
+│   └── local/geo/             CPU and service environments, base data
+└── geonemo-extensions-apps/   Extensions
     ├── appctl.py
     ├── geoext/
-    └── local/                 安装时生成
+    └── local/                 Created during installation
 ```
 
-先看[基础平台安装指南](https://github.com/zane-su/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md)中的系统要求和磁盘用量。已有完整部署时，用 `geoctl.py status` 和 `geoctl.py verify --full` 检查现有服务，然后跳到第 2 步。首次安装时，在上图的 `work/` 目录运行以下命令。
+Check the system and disk requirements in the [CPU installation guide](https://github.com/zane-su/geonemo-amd-cpu/blob/main/docs/setup.md). For an existing installation, run `python3 -B geoctl.py status` and `python3 -B geoctl.py verify --full` from `geonemo-amd-cpu/`, then skip to step 2. For a new installation, start in the `work/` directory shown above.
 
 ```bash
 cd geonemo-amd-cpu
@@ -44,11 +46,11 @@ python3 -B geoctl.py verify --full
 cd ../geonemo-extensions-apps
 ```
 
-扩展服务需要 `--full` 生成的 910 张切片、RGB 预览和 Clay 向量。`--smoke` 只编码其中 16 张。扩展版 Console 独立构建，原版 Console 可选。
+The extensions need the 910 patches, RGB previews and Clay vectors from `--full`. The `--smoke` run encodes just 16 patches. The extensions build their own Console, so the upstream Console is optional.
 
-## 2. 连接与安装
+## 2. Connect and install
 
-从这一步开始，除特别说明外都在 `geonemo-extensions-apps/` 运行命令。`connect` 把基础平台路径写入 `local/platform.json`。每个扩展工作目录绑定一套基础数据。要连接另一套数据，请另建工作目录。
+From here on, run commands in `geonemo-extensions-apps/` unless a step specifies another directory. The `connect` command writes the platform path to `local/platform.json`. Each extension working directory uses one set of platform data. Use a separate working directory for a different dataset.
 
 ```bash
 bash scripts/check.sh basic
@@ -59,19 +61,19 @@ bash scripts/bootstrap.sh agent models console
 python3 -B appctl.py stage
 ```
 
-| 安装组 | 用途 |
+| Installation group | What it provides |
 |---|---|
-| `agent` | 单独的 MCP 1.x 客户端与桥接环境。基础服务继续使用 MCP 2.x |
-| `models` | 安装 `sam sam3 encoders quality scene` 的 Python 依赖。下一步用 `fetch` 准备权重 |
-| `annual` | 另外安装 Zarr 读写依赖。年度窗口和离线像元复用实验需要 |
-| `console` | 安装校验过的 Node，复制固定版上游 Console，叠加扩展页面，执行 Vitest、生产构建及第三方声明收集 |
-| `pi` | 按锁文件安装 Pi CLI，生成两份独立的本地 Agent 配置。已有模型端点按 [Pi 文档](agent.md) 连接 |
+| `agent` | A separate MCP 1.x client and bridge environment. The base services continue to use MCP 2.x |
+| `models` | Python dependencies for `sam sam3 encoders quality scene`. Download weights with `fetch` in step 3 |
+| `annual` | Additional Zarr I/O dependencies for annual product windows and offline pixel reuse experiments |
+| `console` | A verified Node.js installation and a copy of the pinned upstream Console with the extension pages. The installer runs Vitest, builds the production bundle and collects third-party notices |
+| `pi` | A lockfile-based Pi CLI installation and two independent local agent configurations. See the [Pi guide](agent.md) to connect a model endpoint |
 
-只跑 SAM 2.1 时，可以按[首页示例](../README.zh-CN.md#快速开始)安装少量依赖。`stage` 核对五景数据和切片位置，复制数组、元数据与 RGB，生成光谱辅助信息。再次运行时若发现已有文件内容与来源不同，会停止导入。
+For SAM 2.1 alone, follow the smaller [quick start](../README.md#quick-start). The `stage` command checks the five scenes and patch locations, copies arrays, metadata and RGB previews, and derives auxiliary spectral information. On a repeat run it stops if an existing file differs from the source.
 
-## 3. 准备模型与数据
+## 3. Prepare models and data
 
-查看[各模型和数据集的使用条件](../THIRD_PARTY.md)后，按需选择下载组。下面的命令准备五景检索、分割、多光谱编码和六组基准样本。SAM 3 的权重需要单独导入。
+Review the [model and dataset terms](../THIRD_PARTY.md) and choose the download groups you need. These commands prepare five-scene retrieval, segmentation, multispectral encoding and six benchmark subsets. SAM 3 requires a separate weight import.
 
 ```bash
 python3 -B appctl.py fetch scene dinov3 sam olmo13 encoders quality
@@ -83,30 +85,30 @@ python3 -B appctl.py ingest
 python3 -B appctl.py check
 ```
 
-- `scene` 和 `gallery` 分别构建 RemoteCLIP 和 DINOv3 图库。`basemap` 从基础平台的 SAFE 生成 5 张底图，逐像素比对 910 张 RGB 预览。需要模型复核图文检索结果时，先[配置视觉端点](agent.md)。
-- `ingest` 用 CPU 生成 PNG、NPZ、检索向量、质量指标与版本清单。可以先试 `ingest eurosat`。导入全部集合需要两种检索权重和 OmniCloudMask。准备 Sen1Floods11 扩充集前，先下载 `flood`。
-- 验证机上 6 组原始样本约 2.0 GiB，激活版本约 1.1 GiB，`lab/weights` 约 5.3 GiB。另需为 RemoteCLIP、依赖缓存、构建文件、基础平台数据和任务输出预留空间。
-- 要让基础平台浏览这些样本，可以用 `publish` [登记到 GeoNeMo Catalog](data.md#登记到-geonemo-catalog)。只用 MCP 查询样本时可跳过。
+- `scene` builds the RemoteCLIP gallery and `gallery` builds the DINOv3 gallery. `basemap` generates five base images from the platform's SAFE products and compares all 910 RGB previews pixel by pixel. To have a model review text-to-image matches, [configure a vision endpoint](agent.md).
+- `ingest` uses the CPU to generate PNGs, NPZ files, retrieval vectors, quality metrics and version manifests. Try `ingest eurosat` first. Importing all six collections requires both retrieval models and OmniCloudMask. Download `flood` before preparing the extended Sen1Floods11 set.
+- On the test machine the six raw subsets used about 2.0 GiB, their active versions 1.1 GiB and `lab/weights` 5.3 GiB. Allow additional space for RemoteCLIP, dependency caches, builds, platform data and job outputs.
+- To browse the samples from the CPU platform, use `publish` to [register them in the GeoNeMo Catalog](data.md#register-samples-in-the-geonemo-catalog). You can skip this step when querying the local sample library through MCP alone.
 
 ### SAM 3
 
-如需按英文概念分割，请先取得授权并下载 [Meta SAM 3 快照](https://huggingface.co/facebook/sam3/tree/3c879f39826c281e95690f02c7821c4de09afae7)。将环境变量 `SAM3_DIR` 设为该快照的本机目录。导入只复制 [pins.json](../geoext/lab/pins.json) 中列出的 9 个文件，核对每项大小及 SHA-256。使用其他模型时可跳过这一步。
+For segmentation with English concept prompts, obtain access to the [Meta SAM 3 snapshot](https://huggingface.co/facebook/sam3/tree/3c879f39826c281e95690f02c7821c4de09afae7) and download it. Set `SAM3_DIR` to the local snapshot directory. Import copies just the nine files listed in [pins.json](../geoext/lab/pins.json) and verifies the size and SHA-256 of each. Skip this step for other models.
 
 ```bash
-python3 -B appctl.py fetch --sam3-dir "${SAM3_DIR:?请指定本地 SAM 3 快照}" sam3
+python3 -B appctl.py fetch --sam3-dir "${SAM3_DIR:?Set SAM3_DIR to the local SAM 3 snapshot}" sam3
 python3 -B appctl.py fetch --check sam3
 ```
 
-### 完整 Sentinel-2 产品与 Maritime
+### Full Sentinel-2 products and Maritime
 
-OlmoEarth 和 TESSERA 的五期推理会读取 10、20、60 米波段和 SCL。Clay 示例只下载了部分波段。请到 `geonemo-amd-cpu/` 运行下面两条命令，使用 Maritime 下载器补齐产品。只做多光谱推理时，执行到 `check` 就可以返回扩展项目。
+OlmoEarth and TESSERA use the 10 m, 20 m and 60 m bands and the scene classification layer (SCL) for all five dates. The Clay example downloads only a subset of these files. In `geonemo-amd-cpu/`, use the Maritime downloader to complete the products. For multispectral inference alone, return to the extensions directory after `check`.
 
 ```bash
 python3 -B maritimectl.py prepare
 python3 -B maritimectl.py check
 ```
 
-如果要检测船舶，继续在 `geonemo-amd-cpu/` 运行以下命令。`enable` 会切换 API 配置并登记产品。整景检测占用较多 CPU 和内存，建议等其他计算任务完成后再运行。
+For vessel detection, continue in `geonemo-amd-cpu/`. The `enable` command switches the API configuration and registers the products. Full-scene inference uses substantial CPU and memory, so let other compute jobs finish first.
 
 ```bash
 python3 -B maritimectl.py enable
@@ -115,13 +117,13 @@ python3 -B maritimectl.py run s2-20261024
 python3 -B maritimectl.py run s1-20261020
 ```
 
-回到 `geonemo-extensions-apps/`，传入已完成检测的产品 ID，生成浏览图和报告。只完成一景时传一个 ID 即可。构建期间，程序会在扩展目录暂存所需的原分辨率波段。
+Back in `geonemo-extensions-apps/`, pass the IDs of the completed products to generate previews and reports. If only one scene has finished, pass just that ID. The build temporarily stages the required full-resolution bands in the extensions directory.
 
 ```bash
 python3 -B appctl.py maritime s2-20261024 s1-20261020
 ```
 
-## 4. 启动、查看与停止
+## 4. Start and inspect the services
 
 ```bash
 python3 -B appctl.py start api console
@@ -130,24 +132,26 @@ curl --fail --silent --show-error http://127.0.0.1:18103/v1/discovery
 curl --fail --silent --show-error http://127.0.0.1:13102/tasks/feed
 ```
 
-| 页面或服务 | 入口 |
+| What to inspect | Local links |
 |---|---|
-| 任务、原图、模型层、关联任务 | [任务中心](http://127.0.0.1:13102/tasks) |
-| 样本与时间序列 | [样本库](http://127.0.0.1:13102/tasks/samples) |
-| 模型说明、参数与 Skill | [扩展能力](http://127.0.0.1:13102/skills-tools) · [扩展目录 JSON](http://127.0.0.1:18103/v1/earth-packs/catalog) |
-| 启用 Pi 后 | [对话](http://127.0.0.1:17861/) · [图集](http://127.0.0.1:17861/scenes) · [船舶复核](http://127.0.0.1:17861/maritime/) · [分析报告](http://127.0.0.1:17861/examples) |
+| Jobs, source imagery, model layers and related jobs | [Task center](http://127.0.0.1:13102/tasks) |
+| Samples and time series | [Sample library](http://127.0.0.1:13102/tasks/samples) |
+| Models, parameters and Skills | [Tools and Skills](http://127.0.0.1:13102/skills-tools) · [Pack catalog JSON](http://127.0.0.1:18103/v1/earth-packs/catalog) |
+| Once Pi is running | [Chat](http://127.0.0.1:17861/) · [Gallery](http://127.0.0.1:17861/scenes) · [Vessel review](http://127.0.0.1:17861/maritime/) · [Analysis reports](http://127.0.0.1:17861/examples) |
 
-`acceptance` 联测会从任务中心读取原图和结果图，运行时请同时保持 API 和扩展 Console 在线。
+Keep both the API and the extension Console running during `acceptance`. The integration tests read source and result images from the task center.
 
-`start` 通过当前目录对应的 systemd 用户单元启动服务。排查错误时，查看 `local/geo/logs/` 和任务目录里的 `worker.log`。无 systemd 时可分别在终端运行 `python3 -B appctl.py serve api`、`serve console`、`serve pi`，用对应终端管理前台进程。重建 Console 后需重启其单元。
+`start` launches the systemd user units for the current working directory. For diagnostics, check `local/geo/logs/` and the job's `worker.log`. Without systemd, run `python3 -B appctl.py serve api`, `python3 -B appctl.py serve console` and `python3 -B appctl.py serve pi` in separate terminals. Manage each foreground process in its own terminal. Restart the Console unit after rebuilding it.
+
+### Stop the extensions
 
 ```bash
 python3 -B appctl.py stop
 ```
 
-`stop` 只管理当前扩展目录的服务。若有任务排队或执行中，扩展 API 会拒绝停止。基础平台的停服和配置还原见[操作步骤](https://github.com/zane-su/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md#导出结果与停机)。
+`stop` manages services for the current extension directory only. The extension API refuses to stop while jobs are queued or running. See [restoring the base configuration and stopping the platform](https://github.com/zane-su/geonemo-amd-cpu/blob/main/docs/setup.md#export-results-and-stop-services) for the other services.
 
-## 5. 三项案例和可选实验
+## 5. Run the three reference cases and optional experiments
 
 ```bash
 python3 -B appctl.py examples --prepare --example match
@@ -155,14 +159,16 @@ python3 -B appctl.py examples --example all
 bash scripts/check.sh cases
 ```
 
-首次运行 `--prepare` 时需要访问 Sentinel 数据源和 NOAA。程序会校验输入摘要，准备上游脚本的依赖，并在基础平台的 Catalog 登记三个窗口。摘要不符时会停止。默认验收在 CPU 上复算三个案例，无需视觉服务。归档里有视觉结果时，也会校验它与输入影像的对应关系。各项指标见[案例说明](../examples/README.md#7-复核变化检测光学与-sar-匹配潮位异常)。
+The first `--prepare` run needs access to the Sentinel data sources and NOAA. It verifies the input hashes, prepares dependencies for the upstream scripts and registers three windows in the platform Catalog. A checksum mismatch stops preparation. The default tests recompute all three cases on the CPU without a vision service. If the archive contains a vision result, the checks also verify that it belongs to the input images. See the [case examples](../examples/README.md#7-review-change-detection-optical-and-sar-matching-and-tide-anomalies) for the metrics.
 
-如需强制复核变化检测的两幅输入图，先[配置视觉端点](agent.md)，再运行下面两行。第一行要求本次模型调用成功，第二行只检查保存的结果，缺少视觉证据时会报错。
+To require a visual review of the two change-detection images, [configure a vision endpoint](agent.md), then run the two commands below. The first requires a successful model call on this run. The second checks the saved result and fails if the vision evidence is missing.
 
 ```bash
 python3 -B appctl.py examples --example all --require-vision
 bash scripts/check.sh cases --require-vision
 ```
+
+### Annual products and pixel features
 
 ```bash
 bash scripts/bootstrap.sh annual
@@ -171,25 +177,25 @@ python3 -B appctl.py lab --help
 python3 -B appctl.py pixels
 ```
 
-`annual` 读取公开年度产品指定小窗，默认年份为 2024 和 2025。`pixels` 需要先运行成功的 10 米特征任务，参见[离线实验](experiments.md)。
+`annual` reads small windows from public annual products for 2024 and 2025 by default. Run a successful 10 m feature job before using `pixels`. See the [offline experiments](experiments.md).
 
-## 6. 离线、缓存与诊断
+## 6. Offline installation and troubleshooting
 
-将 `GEO_CACHE` 设为已有部署的 `local/geo` 目录，可按组复用与清单匹配的模型和样本。SAM 3 使用上面的单独导入命令。历史任务、数据库、聊天和密钥仍留在原目录。
+Set `GEO_CACHE` to the `local/geo` directory of an existing deployment. You can reuse matching models and samples by group. Use the separate import above for SAM 3. Job history, databases, chats and keys stay in the original directory.
 
 ```bash
-CPU_OFFLINE=1 python3 -B appctl.py fetch --from-geo "${GEO_CACHE:?请指定缓存根目录}" \
+CPU_OFFLINE=1 python3 -B appctl.py fetch --from-geo "${GEO_CACHE:?Set GEO_CACHE to the cache root}" \
   scene dinov3 sam olmo13 encoders quality eurosat levir flood floodplus pastis cloudsen
 python3 -B appctl.py fetch --check scene dinov3 sam olmo13 encoders quality eurosat levir flood floodplus pastis cloudsen
 ```
 
-`CPU_OFFLINE=1` 让安装器和下载器使用缓存。离线安装前还需准备 uv 缓存、Node 包、npm 缓存和上游源码。该设置不改变操作系统的网络权限。
+`CPU_OFFLINE=1` tells the installer and downloader to use local caches. An offline installation also needs the uv cache, Node.js packages, npm cache and upstream source. This flag leaves the operating system's network permissions unchanged.
 
-| 现象 | 核对方法 |
+| Symptom | What to check |
 |---|---|
-| 找不到平台或提交不匹配 | 运行 `doctor`，核对基础平台路径和上游提交。用 `git status` 查看上游源码的本地改动 |
-| 页面能打开，某模型不可用 | `/v1/discovery` 是轻量就绪检查。核对权重、图库、完整产品和任务的 `worker.log`。只运行 `bootstrap` 不会取得模型 |
-| 样本页面为空 | 在扩展目录执行 `ingest` 和 `check`，确认样本库有活动版本 |
-| 没有对话或推理后端未就绪 | 检查 [Pi 配置](agent.md)、Pi 依赖、服务端口、密钥文件权限与模型别名 |
-| 启动失败或 403 | 核对服务是否属于同一工作目录、端口是否冲突、是否使用本机地址。POST 要求项目 `default` 和受支持的客户端标记 |
-| 原版 Console 看不到扩展任务 | 打开[扩展版任务中心](http://127.0.0.1:13102/tasks)。原版 Console 使用端口 13101 |
+| Missing platform or revision mismatch | Run `doctor` and check the platform path and upstream commit. Run `git status` in the upstream checkout to see local changes |
+| The page loads but a model is unavailable | `/v1/discovery` is a lightweight readiness check. Check the weights, galleries, full products and the job's `worker.log`. Run `fetch` after `bootstrap` to obtain the weights |
+| Empty sample library | Run `ingest` and `check` from the extensions directory. Confirm the library has an active version |
+| Chat is unavailable or the inference backend is waiting | Check the [Pi configuration](agent.md), Pi dependencies, service ports, key file permissions and model alias |
+| Startup fails or a request returns 403 | Verify that services use the same working directory and local addresses, and check for port conflicts. POST requests require the `default` project and a supported client identifier |
+| No extension jobs in the reference Console | Open the [extension task center](http://127.0.0.1:13102/tasks). The reference Console uses port 13101 |

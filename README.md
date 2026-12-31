@@ -7,7 +7,7 @@ Analyze satellite imagery locally with [GeoNeMo AMD CPU](https://github.com/zane
 The sample library lets you filter images by cloud cover and label availability. You can also submit jobs directly through the REST API without a language model.
 
 [Quick start](#quick-start) · [Pi Agent](#using-pi-agent) · [Model results](#results-from-four-more-models) · [Models and data](#models-and-data)<br>
-Guides in Chinese · [Installation](docs/setup.md) · [Architecture](docs/architecture.md) · [Examples](examples/README.md) · [Test results](docs/validation.md)
+[Installation](docs/setup.md) · [Architecture](docs/architecture.md) · [Data](docs/data.md) · [Pi setup](docs/agent.md) · [Examples](examples/README.md) · [Test results](docs/validation.md)
 
 ## One island, five dates
 
@@ -21,7 +21,7 @@ We used SAM 2.1 to outline an island near the Port of Long Beach in five Sentine
 
 Use [GeoNeMo AMD CPU v0.1.0](https://github.com/zane-su/geonemo-amd-cpu/tree/v0.1.0) with this extension release (`v0.1.0`). Both use [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81).
 
-[Install the CPU platform](https://github.com/zane-su/geonemo-amd-cpu/blob/v0.1.0/docs/setup.md) on the same Linux host, process the five sample scenes and run `python3 -B geoctl.py verify --full`. The extension uses the platform's Python environments and local imagery.
+[Install the CPU platform](https://github.com/zane-su/geonemo-amd-cpu/blob/main/docs/setup.md) on the same Linux host, process the five sample scenes and run `python3 -B geoctl.py verify --full`. The extension uses the platform's Python environments and local imagery.
 
 Start in the parent directory of `geonemo-amd-cpu`. This example installs SAM 2.1, the MCP client and the task center. Pi and the language model are optional.
 
@@ -55,7 +55,7 @@ flowchart LR
     B --> D["TESSERA<br/>1 joint map"]
 ```
 
-[Download the full Sentinel-2 products](docs/setup.md#完整-sentinel-2-产品与-maritime) for all five dates. Install the encoders and fetch the weights from the extension directory.
+[Download the full Sentinel-2 products](docs/setup.md#full-sentinel-2-products-and-maritime) for all five dates. Install the encoders and fetch the weights from the extension directory.
 
 ```bash
 bash scripts/bootstrap.sh encoders
@@ -103,21 +103,21 @@ We also used the October 4 patch to search the other dates at the same location 
 
 These examples use OlmoEarth by Ai2, TESSERA by the University of Cambridge team, and DINOv3 and SAM 3 by Meta. The OlmoEarth maps are subject to the [OlmoEarth Artifact License](LICENSES/OlmoEarth.txt), including the use restrictions in Section 2. See [model and dataset terms](THIRD_PARTY.md).
 
-[View the five-scene experiment](docs/validation.md#1-五景检索和模型组合)
+[View the five-scene experiment](docs/validation.md#1-five-scene-retrieval-and-model-composition)
 
 ## Models and data
 
 | Model | Use |
 |---|---|
-| [DINOv3 SAT-493M](geoext/earth/skills/geonemo-dinov3/SKILL.md) | Find similar patches and their acquisition dates |
-| [SAM 2.1 Hiera Tiny](geoext/earth/skills/geonemo-sam/SKILL.md) | Turn boxes into masks, outlines and area estimates |
-| [SAM 3](geoext/earth/skills/geonemo-sam3/SKILL.md) | Segment instances with English prompts or boxes. [Import authorized weights](docs/setup.md#sam-3) first |
-| [OlmoEarth 1.3 Base](geoext/earth/skills/geonemo-olmoearth/SKILL.md) | Encode multispectral images separately or jointly. Version 1.2 Nano is also available |
-| [TESSERA v2 Nano](geoext/earth/skills/geonemo-tessera/SKILL.md) | Combine five optical observations into one pixel embedding map |
+| [DINOv3 SAT-493M](docs/skills.md#dinov3) | Find similar patches and their acquisition dates |
+| [SAM 2.1 Hiera Tiny](docs/skills.md#sam-21) | Turn boxes into masks, outlines and area estimates |
+| [SAM 3](docs/skills.md#sam-3) | Segment instances with English prompts or boxes. [Import authorized weights](docs/setup.md#sam-3) first |
+| [OlmoEarth 1.3 Base](docs/skills.md#olmoearth) | Encode multispectral images separately or jointly. Version 1.2 Nano is also available |
+| [TESSERA v2 Nano](docs/skills.md#tessera) | Combine five optical observations into one pixel embedding map |
 
-You can also [import your own RGB images](docs/data.md#接入自己的-rgb-数据) or download a selection of 546 samples from [six benchmark subsets](docs/data.md#已验证的六个集合).
+You can also [import your own RGB images](docs/data.md#import-your-own-rgb-images) or download a selection of 546 samples from [six benchmark subsets](docs/data.md#six-benchmark-subsets).
 
-[Seven example tasks](examples/README.md) · [Pixel embeddings and spatial indexing](docs/experiments.md) · [Image quality filters](docs/data.md#怎样选出可比较的影像)
+[Seven example tasks](examples/README.md) · [Tool parameters](docs/skills.md) · [Pixel embeddings and spatial indexing](docs/experiments.md) · [Image quality filters](docs/data.md#choose-comparable-images)
 
 ## License
 

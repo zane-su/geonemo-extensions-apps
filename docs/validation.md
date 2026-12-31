@@ -1,138 +1,140 @@
-# Ryzen AI Max+ 395 上的测试结果
+# Test results on Ryzen AI Max+ 395
 
-[首页](../README.zh-CN.md) · [部署步骤](setup.md) · [运行原理](architecture.md) · [原始数值与版本摘要](../validation/ryzen-ai-max-395.json)
+**English** | [简体中文](zh-CN/validation.md)
 
-2026 年 12 月 30 日，我们在一台配有 128 GB 统一内存的 Ryzen AI Max+ 395 工作站上联测基础平台和扩展项目。CPU 负责切片、检索、遥感模型和船舶检测，Radeon 8060S 运行 Pi 使用的 Qwen 语言和视觉服务。
+[Home](../README.md) · [Installation](setup.md) · [Architecture](architecture.md) · [Measurements and version hashes](../validation/ryzen-ai-max-395.json)
 
-## v0.1.0 配套版本
+On December 30, 2026, we tested the platform and extensions together on a Ryzen AI Max+ 395 workstation with 128 GB of unified memory. The CPU handled patch generation, retrieval, Earth observation models and vessel detection. The Radeon 8060S ran the Qwen language and vision services used by Pi.
 
-复现本页示例请安装 [GeoNeMo AMD CPU v0.1.0](https://github.com/zane-su/geonemo-amd-cpu/tree/v0.1.0) 和 [Extensions & Apps v0.1.0](https://github.com/zane-su/geonemo-extensions-apps/tree/v0.1.0)。两个项目都使用 NVIDIA GeoNeMo `d7d7f93`。
+## Compatible v0.1.0 releases
 
-本版[增量测试](../validation/release.json)覆盖案例验收和 Pi Web 的离线提示。使用原有视觉归档和模拟视觉服务离线后重新生成的归档各跑一次，均通过 16 项测试。加上 `--require-vision` 后，只有带视觉证据的归档通过。Pi Web 的 5 项测试通过。下文保留最初完整联测的环境与指标。
+Use [GeoNeMo AMD CPU v0.1.0](https://github.com/zane-su/geonemo-amd-cpu/tree/v0.1.0) and [Extensions & Apps v0.1.0](https://github.com/zane-su/geonemo-extensions-apps/tree/v0.1.0) to reproduce the examples. Both use NVIDIA GeoNeMo `d7d7f93`.
 
-## 测试条件
+The [release checks](../validation/release.json) covered the three reference cases and the message Pi Web displays when the vision service is offline. We tested two archives, one with vision results and one regenerated with the vision service offline. Both archives passed all 16 checks. With `--require-vision`, only the archive with vision evidence passed. All five Pi Web tests passed. The sections below describe the original full integration run.
 
-- **基础平台。** 使用 [GeoNeMo AMD CPU `003e370`](https://github.com/zane-su/geonemo-amd-cpu/tree/003e3707ebce7547dd80711d11aba3eb58dedb4d) 和 [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81)。单独初始化 PostgreSQL、Milvus 和各项服务。12 项必需组件均就绪。可选的 Phoenix 未启用，总状态显示 `degraded`。
-- **软件。** Ubuntu 24.04 x86_64、Python 3.12、PyTorch 2.14.1+cpu、Node 22.22.0、Pi 1.8.0。基础服务用 MCP 2.x，扩展客户端用 MCP 1.30.0。多光谱编码器使用独立的依赖目录。
-- **数据和模型。** 从本机缓存安装依赖，核对五景共 90 个原始影像文件和 Clay 权重，重新生成 910 条 1,024 维向量。核对已有 SAM 3 快照的九个文件。测试从已取得权重和样本的环境开始，首次申请模型权限及公网下载未计入。
-- **最小安装。** 在只安装 SAM 2.1 推理依赖的目录里，单帧分割也能完成。
+## Test conditions
 
-## 1. 五景检索和模型组合
+- **Platform.** We used [GeoNeMo AMD CPU `003e370`](https://github.com/zane-su/geonemo-amd-cpu/tree/003e3707ebce7547dd80711d11aba3eb58dedb4d) and [NVIDIA GeoNeMo `d7d7f93`](https://github.com/NVIDIA/GeoNeMo/tree/d7d7f93cc6d8f9fb28ed6e3d832c229bd32e9d81) with freshly initialized PostgreSQL, Milvus and services. All 12 required components were ready. Optional Phoenix was disabled, which produced an overall status of `degraded`.
+- **Software.** Ubuntu 24.04 x86_64, Python 3.12, PyTorch 2.14.1+cpu, Node 22.22.0 and Pi 1.8.0. The base services used MCP 2.x and the extension client used MCP 1.30.0. Multispectral encoders used a separate dependency directory.
+- **Inputs.** We installed dependencies from a local cache, verified the 90 source files for five scenes and the Clay weights, regenerated 910 vectors of 1,024 dimensions and checked the nine files in the existing SAM 3 snapshot. The run began with the weights and samples available. Initial model access requests and internet downloads fall outside these measurements.
+- **Minimal installation.** Single-frame segmentation also completed in a directory with only the SAM 2.1 inference dependencies.
 
-五个日期覆盖 182 个位置。逐块核对 910 张 RGB 预览与从 SAFE 生成的底图，最大像素差为 0。基础平台的 Clay 检索与 FAISS 前 14 名顺序完全一致，分数最大差约为 3.82 × 10⁻⁹。
+## 1. Five-scene retrieval and model composition
 
-扩展项目为同一批切片生成了 512 维 RemoteCLIP 向量和 1,024 维 DINOv3 向量。按「港口」和「小岛」分别复核 5 张和 4 张候选图，每类保留 2 张。图集缺少完整场景标注，这里只报告候选数。
+The five dates cover 182 locations. Comparing all 910 RGB previews with the corresponding regions in base images generated from SAFE products gave a maximum pixel difference of 0. The platform's Clay search and FAISS agreed on the top 14 in order, with a maximum score difference of about 3.82 × 10⁻⁹.
 
-下表来自一次通过 stdio MCP 提交的测试。编号用于标明任务依赖，结果已经与任务中心和输出文件核对。耗时含作业开销，当时还有整景雷达计算在运行。
+The extensions built 512-dimensional RemoteCLIP vectors and 1,024-dimensional DINOv3 vectors for the same patches. A review of five port candidates and four island candidates retained two images in each category. The gallery lacks complete scene labels, so we report candidate counts only.
 
-| 序号 | 操作 | 输入依赖 | 结果 | 单次秒数 |
+The table shows a single run submitted through stdio MCP. The row numbers identify dependencies. We checked each result against the task center and output files. Elapsed time includes job overhead. A full-scene radar job was running concurrently.
+
+| Job | Model | Input | Result | Time (s) |
 |---|---|---|---|---:|
-| 1 | DINOv3 | 10 月 4 日 `r6528_c9344` | 同址跨期 3 张，图库 910 张 | 10.238 |
-| 2 | SAM 2.1 | 同址光谱候选框 | 5 期非空掩膜 | 10.389 |
-| 3 | OlmoEarth 1.3 Base | 2 的区域 | 5 × 128 × 128 × 128，5 帧 | 19.862 |
-| 4 | TESSERA v2 Nano | 2 的区域 | 128 × 128 × 128，1 张联合热图 | 3.022 |
-| 5 | SAM 3 | 1 的首名位置，指定 10 月 14 日 | 框提示得 1 张非空掩膜 | 21.616 |
+| 1 | DINOv3 | October 4, `r6528_c9344` | 3 same-site matches on other dates in a 910-image gallery | 10.238 |
+| 2 | SAM 2.1 | Box from a spectral rule at the same site | Nonempty masks on all 5 dates | 10.389 |
+| 3 | OlmoEarth 1.3 Base | Regions from job 2 | 5 × 128 × 128 × 128, 5 frames | 19.862 |
+| 4 | TESSERA v2 Nano | Regions from job 2 | 128 × 128 × 128, 1 joint heatmap | 3.022 |
+| 5 | SAM 3 | Top location from job 1, date set to October 14 | 1 nonempty mask from a box prompt | 21.616 |
 
-在独立 CLI 实验中，SAM 3 使用框提示时，五期掩膜与光谱参考区的平均 IoU 为 0.9554。改用 `island` 文本提示后，只在一期检出实例。光谱规则也参与了提示框生成，因此 0.9554 衡量的是与该规则的一致性。
+In a separate CLI experiment, box-prompted SAM 3 masks had a mean intersection over union (IoU) of 0.9554 against the spectral reference over five dates. The text prompt `island` found an instance on just one date. The same spectral rule helped generate the boxes, so 0.9554 measures agreement with that rule.
 
-## 2. 数据管理和下游效果
+## 2. Sample management and downstream tasks
 
-在另一工作目录中从原始样本重建[六个集合](data.md)，六个活动版本的 SHA-256 均与第一次导入相同。通过基础平台的 Catalog 登记并读回 546 条记录，其中 543 个样本有可评估标注。另用八幅合成图验证了自定义 RGB 导入。
+We rebuilt [all six collections](data.md) from raw samples in a second working directory. All six active versions had the same SHA-256 values as the first import. We registered and read back 546 records through the platform Catalog. Of those samples, 543 had labels suitable for evaluation. Eight synthetic images tested custom RGB import.
 
-PASTIS-R 和 CloudSEN12+ 均通过同址时序查询。PASTIS-R 的 40 个地点共有 2,779 期升轨雷达、2,790 期降轨雷达和 1,880 期 Sentinel-2 观测。
+Same-site time-series queries passed for both PASTIS-R and CloudSEN12+. Across the 40 PASTIS-R locations, we counted 2,779 ascending radar, 2,790 descending radar and 1,880 Sentinel-2 observations.
 
-### 同一批低云影像上的水体提取
+### Water extraction on the same low-cloud images
 
-Sen1Floods11 扩充集有 83 张图。81 张有有效标注，其中 31 张满足估计云量 ≤ 5%、可见地表 ≥ 90% 的条件。选取其中三张，分别交给两种方法。筛选只看标注是否有效和影像质量，未按水体面积选样。
+The extended Sen1Floods11 set contains 83 images. Of 81 with valid labels, 31 had estimated cloud cover ≤ 5% and visible ground ≥ 90%. We selected three of these images and passed them to both methods. Only label validity and image quality affected selection. Water area played no role.
 
-| 方法 | 参与单图评分 | 空并集 | 正确检出的水体像元 | 误检像元 | 漏检像元 | micro IoU |
+| Method | Images scored individually | Empty unions | True positive pixels | False positive pixels | False negative pixels | Micro IoU |
 |---|---:|---:|---:|---:|---:|---:|
-| NDWI > 0 | 2 张 | 1 张 | 3,785 | 53 | 20,389 | 0.15623 |
-| VV < −17 dB | 3 张 | 0 张 | 1,237 | 611 | 22,937 | 0.04991 |
+| NDWI > 0 | 2 | 1 | 3,785 | 53 | 20,389 | 0.15623 |
+| VV < −17 dB | 3 | 0 | 1,237 | 611 | 22,937 | 0.04991 |
 
-两种方法都漏掉了大部分标注水体。micro IoU 汇总三张图中有效标注像元的 TP、FP 和 FN，再计算 `TP / (TP + FP + FN)`。并集为空的图片单独统计。
+Both methods missed most of the labeled water. Micro IoU pools TP, FP and FN over valid labeled pixels in all three images and computes `TP / (TP + FP + FN)`. We count images with an empty union separately.
 
-另取选集中的第一张，用 SAM 3 和提示词 `water` 进行分割。标注区内没有水体，模型预测的 258,825 个水体像元全部为误检，IoU 为 0。这一张负样本说明，即使影像晴朗，也需要对照标注检查预测。
+We also ran SAM 3 on the first image with the prompt `water`. The labeled region contained no water. All 258,825 predicted water pixels were false positives, giving an IoU of 0. This negative example illustrates why clear imagery still needs a check against the labels.
 
-### 场景检索和船舶切片筛选
+### Scene retrieval and vessel patch selection
 
-| 任务 | 测试方法 | 结果 |
+| Task | Evaluation | Result |
 |---|---|---|
-| EuroSAT100 上的 DINOv3 检索 | 60 张训练图建库，20 张验证图查询，保留测试集 | 14 次首名类别正确，Precision@5 为 0.57 |
-| LEVIR-Ship 上的 RemoteCLIP 筛选 | 6 个源场景轮流留一，每对正负切片只选一张 | 选中 2 张正样本，覆盖 7 个标注框中的 3 个。指标评价切片选择，框来自标注 |
+| DINOv3 retrieval on EuroSAT100 | Built an index from 60 training images and queried with 20 validation images. Held back the test split | The top match had the correct class in 14 queries. Precision@5 was 0.57 |
+| RemoteCLIP selection on LEVIR-Ship | Held out each of 6 source scenes in turn and chose one patch per positive/negative pair | Selected 2 positive patches covering 3 of 7 annotated boxes. The metric evaluates patch selection. The boxes come from labels |
 
-## 3. Pi 多轮对话
+## 3. Multi-turn conversations with Pi
 
-[联测脚本](../tests/pi_roundtrip.py)只向模型发出自然语言请求。第一轮要求在相同低云条件下选两张带标注的影像，用 NDWI 提取水体。第二轮要求只读核对父任务和实际输入。
+The [integration script](../tests/pi_roundtrip.py) sends only natural-language requests to the model. The first turn asks for two labeled images under the same low-cloud criteria and NDWI water extraction. The second asks for a read-only check of the parent job and actual inputs.
 
-两个后端都选择了 `sample_catalog → sample_quality → sample_water`，追问时调用 `earth_result`。任务中心的输入、父任务和结果状态与回答一致。第二轮没有新增作业。
+Both backends chose `sample_catalog → sample_quality → sample_water`, then called `earth_result` for the follow-up. The task center confirmed the reported inputs, parent job and result status. The second turn created no new job.
 
-| 后端 | 首轮 | 只读追问 | 最后一次测试的工具调用 |
+| Backend | First turn | Read-only follow-up | Tool calls in the last run |
 |---|---:|---:|---|
-| Vulkan + Pi LoRA | 30.491 秒 | 20.011 秒 | 3 + 1 次，全部成功 |
-| FastFlowLM + HIP EP | 21.818 秒 | 12.317 秒 | 3 + 1 次，全部成功 |
+| Vulkan + Pi LoRA | 30.491 s | 20.011 s | 3 + 1, all successful |
+| FastFlowLM + HIP EP | 21.818 s | 12.317 s | 3 + 1, all successful |
 
-早期 FastFlow 测试曾连续三次把单期洪水样本交给时序接口。我们将 `sample_profile` 的适用范围明确为 `pastis` 和 `cloudsen`，并在任务列表中补齐输入引用。表中是修正后的一轮端到端耗时，包含工具调用和等待任务的时间。比较推理引擎速度还需控制负载、缓存和输入长度，重复测量。
+In three consecutive early FastFlow tests, the model sent single-date flood samples to a time-series tool. We clarified that `sample_profile` accepts `pastis` and `cloudsen` and added missing input references to the job list. The table shows one end-to-end run after those changes, including tool calls and job waits. Comparing inference engines would require repeated runs with controlled load, cache state and input length.
 
-## 4. Maritime 与三项案例
+## 4. Maritime and three reference cases
 
-基础平台重新运行了两次整景检测。Worker、REST 和 MCP 分页返回的候选一致。扩展项目调用上游渲染器，核对候选表与源像素坐标，导出 CSV、GeoJSON、浏览图和港区叠图。两景都通过了只读状态查询、候选选择和图像展示检查。
+We reran detection on one full optical scene and one full radar scene using the CPU platform. The worker, REST and paginated MCP results agreed. The extensions used the upstream renderer, checked candidate tables against source pixel coordinates and exported CSV, GeoJSON, previews and port overlays. Both scenes passed the read-only status, candidate selection and image display checks.
 
-| 产品 | 整景候选 | 港区候选 | 分数类型 | 作业耗时 | 峰值常驻内存 |
+| Product | Full-scene candidates | Port candidates | Score type | Job time | Peak RSS |
 |---|---:|---:|---|---:|---:|
-| Sentinel-2，2026-10-24 | 304 | 93 | `detector_score` | 386.888 秒 | 7.53 GiB |
-| Sentinel-1，2026-10-20 | 2,301 | 101 | `objectness` | 1,467.558 秒 | 14.54 GiB |
+| Sentinel-2, 2026-10-24 | 304 | 93 | `detector_score` | 386.888 s | 7.53 GiB |
+| Sentinel-1, 2026-10-20 | 2,301 | 101 | `objectness` | 1,467.558 s | 14.54 GiB |
 
-港区范围为西经 118.29° 至 118.10°、北纬 33.63° 至 33.78°。S2 的 Clay 参考切片中有 3 个候选。两景使用不同的采集时间、检测器和评分方法，候选数量应按产品分别解读。
+The port region spans 118.29° W to 118.10° W and 33.63° N to 33.78° N. The Sentinel-2 Clay reference patch contained three candidates. Interpret the counts separately because acquisition times, detectors and scores differ between products.
 
-### 三个案例的数值对照
+### Reference calculations and observed windows
 
-| 案例 | 上游脚本与合成输入 | 实测窗口 |
+| Case | Upstream script with synthetic inputs | Observed window |
 |---|---|---|
-| 双时相变化 | 共同可观测 256 个像元，变化 211 个 | Sentinel-2 10 月 4 日与 14 日，阈值 0.25，13,506 个可观测像元中 205 个发生变化，占 1.5178% |
-| 光学和 SAR | 目录边框 IoU 0.64，独立掩膜算例 0.80 | S2 与 S1 RTC VV 相隔 4 时 52 分 52 秒，有效掩膜 IoU 0.924207，共同面积 1.518197 平方千米 |
-| 水位异常 | 合成数据 z = 7，超过阈值 | NOAA 9410660 在 10 月 14 日 18:00 UTC 的水位 1.986 米，前 30 天同一时刻基线 z = 0.9007，未达到绝对值 2 |
+| Two-date change detection | 211 of 256 jointly observable pixels changed | Sentinel-2 on October 4 and 14, threshold 0.25. Of 13,506 observable pixels, 205 changed (1.5178%) |
+| Optical and SAR matching | Catalog bounding-box IoU 0.64, independent mask example 0.80 | Sentinel-2 and Sentinel-1 RTC VV were 4 h 52 min 52 s apart. Valid-mask IoU 0.924207, shared area 1.518197 km² |
+| Water-level anomaly | Synthetic z = 7, above threshold | NOAA station 9410660 recorded 1.986 m at 18:00 UTC on October 14. Against the same time on the previous 30 days, z = 0.9007, below the absolute threshold of 2 |
 
-上游版本缺少四幅小型合成 TIFF。我们按示例在本地重建了它们，文件摘要与预期一致。实测窗口和潮位数据来自已核验的缓存。联测时用 Qwen 复核了两幅输入图。离线回归核对 48 个文件、CPU 数值和已有的视觉结果。
+Four small synthetic TIFFs were absent from the upstream revision. We recreated them from the example and verified their expected checksums. The observed windows and tide records came from verified caches. Qwen reviewed two input images in the integration run. Offline regression checked 48 files, CPU calculations and the saved vision results.
 
-## 5. 离线实验
+## 5. Offline experiments
 
-### 像元特征复用
+### Reusing pixel features
 
-重复两次模型组合和像元测试，共生成 12 个可复用的特征任务。去重后有 2 个位置、4 组 Zarr 数据和 12 个时序图层，共约 88.6 MiB。重新计算相似度热图时，OlmoEarth 和 TESSERA 分别比较了 15,936 和 16,384 个候选像元，与原任务的最大绝对差均为 2.38 × 10⁻⁷。
+Two runs of model composition and pixel tests produced 12 reusable feature jobs. Deduplication left two locations, four Zarr datasets and 12 time layers using about 88.6 MiB. Recomputing similarity maps compared 15,936 candidate pixels for OlmoEarth and 16,384 for TESSERA. Both had a maximum absolute difference of 2.38 × 10⁻⁷ from their original jobs.
 
-两次查询中，前四块预筛和 FP16 候选库都保留了精确检索的前十名。这里的样本只有两个位置。另用 PostGIS 临时表核对空间定位，查询点落在第 74 行、第 103 列，验证后回滚了事务。
+For both queries the top-four-block prefilter and the FP16 candidate index retained the first ten exact matches. This experiment covered only two locations. A temporary PostGIS table independently located the query point at row 74 and column 103. We rolled back the transaction after verification.
 
-### OlmoEarth 分辨率对照
+### OlmoEarth resolution comparison
 
-每期取 512 个 10 米像元对应的面积，比较后四期与光谱参考区的平均 IoU。1.2 Nano 为 0.6978，1.3 Base 为 0.8268，将 Base 降采样到 40 米后为 0.7424。其他面积的结果见[原始数值](../validation/ryzen-ai-max-395.json)中的 `lab.olmo_mean_rule_iou`。公开年度产品单独测试，每种产品有 25 个共同有效像元。
+We selected an area equivalent to 512 pixels at 10 m per date and computed mean IoU against the spectral reference over the final four dates. Version 1.2 Nano scored 0.6978, 1.3 Base scored 0.8268 and Base downsampled to 40 m scored 0.7424. See `lab.olmo_mean_rule_iou` in the [raw results](../validation/ryzen-ai-max-395.json) for other areas. The separate public annual product check used 25 jointly valid pixels per product.
 
-### 每天复核 36 张切片可以覆盖多少候选
+### Candidate coverage with 36 patches per day
 
-这里复用五份已校验的历史 S2 船舶候选表，重新计算三类切片特征。首期提供查询参照，后四期每天取排名前 36 张。检测分数至少为 0.9 的候选共 168 个，在这个条件下，RemoteCLIP 的正负样本中心差方法覆盖最多。
+We reused five verified historical Sentinel-2 candidate tables and recomputed three sets of patch features. The first date supplied the query reference. For each of the remaining four dates we reviewed the top 36 patches. Of 168 candidates with detection scores of at least 0.9, the RemoteCLIP difference between positive and negative centroids covered the most.
 
-| 检索方式 | Clay | RemoteCLIP | DINOv3 |
+| Retrieval method | Clay | RemoteCLIP | DINOv3 |
 |---|---:|---:|---:|
-| 单张图作参照 | 111 | 75 | 81 |
-| 正负样本特征中心差 | 124 | 138 | 83 |
+| Single reference image | 111 | 75 | 81 |
+| Difference between positive and negative centroids | 124 | 138 | 83 |
 
-融合三种排名后覆盖 128 个候选。[实验步骤](experiments.md)说明如何改变每天复核的张数和检测分数阈值。
+Combining the three rankings covered 128 candidates. The [experiment guide](experiments.md) explains how to vary the daily review budget and score threshold.
 
-## 6. 如何复查
+## 6. Reproduce the checks
 
-| 命令 | 依赖和结果 |
+| Command | Prerequisites and results |
 |---|---|
-| `bash scripts/check.sh basic` | 仅标准库，9 项通过 |
-| `bash scripts/check.sh installed` | 完成安装与入库后。服务、样本和 Pi Web 28 项及 5 项子检查，MCP 桥 8 项，CPU 导入 5 项 |
-| `bash scripts/check.sh cases` | 运行全部案例后，离线复算数值并执行 16 项检查。可加 `--require-vision` 要求归档中含已验证的视觉结果 |
-| `bash scripts/check.sh models` | 跑完 [CLI 对照](experiments.md)后，3 项 |
-| `bash scripts/bootstrap.sh console` | 构建时运行任务页 Vitest，11 项通过 |
-| `bash scripts/check.sh bridge --record s2-20261024 --record s1-20261020` | 38 项完整工具、23 项只读工具、18 份 Skill，两景均需准备好报告 |
-| `bash scripts/check.sh acceptance packs`、`samples`、`pixels` | 保持扩展 API 和 Console 运行。三组分别提交 5、6、5 项任务，检查原图、结果图和父任务 |
-| `bash scripts/check.sh pi --backend lora`、`bash scripts/check.sh pi --backend fastflow` | Pi 和相应的模型服务就绪后，各运行两轮对话，核对推理任务与只读追问 |
-| `python -B -m tests.browser` | 另备装有 Playwright 的浏览器测试环境，可通过 `CHROME_BIN` 指定 Chromium。两页服务、案例、图集、两景报告与相应任务就绪后，16 项检查通过，含五期切换、五个模型的输入输出图、变化与匹配图、水位曲线和两景检测叠图 |
-| `bash scripts/check.sh source` | 在已暂存的 Git 项目或刚解压的纯源码包中核对目录、文件类型、敏感标记、相对链接及运行代码摘要 |
+| `bash scripts/check.sh basic` | Standard library only. 9 checks passed |
+| `bash scripts/check.sh installed` | After installation and import. Services, samples and Pi Web had 28 checks and 5 subchecks, the MCP bridge had 8 and CPU import had 5 |
+| `bash scripts/check.sh cases` | After running all cases. Recomputes values offline and runs 16 checks. Add `--require-vision` to require verified vision output in the archive |
+| `bash scripts/check.sh models` | 3 checks after the [CLI comparisons](experiments.md) |
+| `bash scripts/bootstrap.sh console` | 11 task-page Vitest checks passed during the build |
+| `bash scripts/check.sh bridge --record s2-20261024 --record s1-20261020` | 38 full-mode tools, 23 read-only tools and 18 Skills. Prepare both scene reports first |
+| `bash scripts/check.sh acceptance packs`, `samples`, `pixels` | Keep the extension API and Console running. The three suites submit 5, 6 and 5 jobs respectively and check source images, results and parent jobs |
+| `bash scripts/check.sh pi --backend lora`, `bash scripts/check.sh pi --backend fastflow` | Start Pi and the backend under test. Each run checks two turns, including an inference job and a read-only follow-up |
+| `python -B -m tests.browser` | Use a separate Playwright environment. Set `CHROME_BIN` to select Chromium. With both web services, cases, galleries, both scene reports and the required jobs ready, 16 checks passed. They covered switching dates, input and output images for five models, change and matching maps, the water-level plot and both detection overlays |
+| `bash scripts/check.sh source` | Checks the staged Git snapshot or a fresh source archive for directory layout, file types, sensitive strings, relative links and runtime hashes |
 
-完成联测后，用 `python3 -B scripts/snapshot.py` 将本机结果写入 `output/validation.json`。要对照另一次样本库重建的结果，用 `--compare-registry` 指定其 `active.json`。要纳入历史船舶覆盖实验，用 `--coverage` 指定 `harbor-coverage.json`。
+After the integration run, use `python3 -B scripts/snapshot.py` to write local results to `output/validation.json`. To compare a second sample library build, pass its `active.json` with `--compare-registry`. To include historical vessel coverage, pass `harbor-coverage.json` with `--coverage`.
 
-记录中的父任务按组内序号引用，从 1 开始。`elapsed` 以秒计，Pi 的 `ms` 以毫秒计。`source_sha256` 用于核对运行代码、Skill、依赖锁和测试脚本的版本。
+The record identifies parents by their one-based position within each group. The `elapsed` field uses seconds and Pi's `ms` field uses milliseconds. The `source_sha256` value identifies the runtime code, Skills, dependency locks and test scripts.
